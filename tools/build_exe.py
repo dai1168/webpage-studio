@@ -116,7 +116,11 @@ def pick_folder(title):
             _fields_ = [
                 ("hwndOwner", wintypes.HWND),
                 ("pidlRoot", ctypes.c_void_p),
-                ("pszDisplayName", wintypes.LPWSTR),
+                # Must be an inline wchar array. Declaring it as LPWSTR and
+                # assigning create_unicode_buffer() raises TypeError ("incompatible
+                # types"), which used to be swallowed and silently fell back to
+                # the default install location.
+                ("pszDisplayName", ctypes.c_wchar * 260),
                 ("lpszTitle", wintypes.LPCWSTR),
                 ("ulFlags", wintypes.UINT),
                 ("lpfn", ctypes.c_void_p),
@@ -139,26 +143,39 @@ def pick_folder(title):
         ole32.CoInitialize(None)
         try:
             info = BROWSEINFOW()
-            info.pszDisplayName = ctypes.create_unicode_buffer(260)
             info.lpszTitle = title
+            # Keep the dialog in front of the installer console when there is one.
+            kernel32 = ctypes.windll.kernel32
+            kernel32.GetConsoleWindow.restype = wintypes.HWND
+            info.hwndOwner = kernel32.GetConsoleWindow()
             # BIF_NEWDIALOGSTYLE | BIF_RETURNONLYFSDIRS | BIF_EDITBOX
             info.ulFlags = 0x40 | 0x1 | 0x10
+            print("  opening folder picker (owner=%s)" % info.hwndOwner)
             pidl = shell32.SHBrowseForFolderW(ctypes.byref(info))
+            print("  folder picker returned pidl=%s" % bool(pidl))
             if not pidl:
                 return None
             buf = ctypes.create_unicode_buffer(1024)
             ok = shell32.SHGetPathFromIDListW(pidl, buf)
             ole32.CoTaskMemFree(pidl)
-            return buf.value if ok and buf.value else None
+            chosen = buf.value if ok and buf.value else None
+            print("  folder picker path=%r" % chosen)
+            return chosen
         finally:
             ole32.CoUninitialize()
-    except Exception:
+    except Exception as exc:
+        print("  folder picker failed: %s: %s" % (type(exc).__name__, exc))
         return None
 
 
 def launch_app(dest):
     """Start the installed app right after setup so a double-click ends with a
-    usable window instead of only a 'done' message."""
+    usable window instead of only a 'done' message.
+
+    ShellExecuteW is used instead of subprocess.Popen: IExpress waits on child
+    process handles, so a Popen handle kept by setup would leave the installer
+    running forever even after the app window appeared.
+    """
     try:
         py = os.path.join(dest, "python", "pythonw.exe")
         hub = os.path.join(dest, "hub.py")
@@ -166,15 +183,16 @@ def launch_app(dest):
             py = os.path.join(dest, "python", "python.exe")
         if not (os.path.isfile(py) and os.path.isfile(hub)):
             return False
-        import subprocess
-        flags = 0x00000008 | 0x00000200 if os.name == "nt" else 0  # DETACHED | NEW_PROCESS_GROUP
-        subprocess.Popen(
-            [py, hub, "--open", "--workspace", os.path.join(dest, "workspace")],
-            cwd=dest, creationflags=flags,
-            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL, close_fds=True,
-        )
-        return True
+        if os.name != "nt":
+            import subprocess
+            subprocess.Popen([py, hub, "--open", "--workspace",
+                              os.path.join(dest, "workspace")], cwd=dest)
+            return True
+        import ctypes
+        params = '"%s" --open --workspace "%s"' % (
+            hub, os.path.join(dest, "workspace"))
+        rc = ctypes.windll.shell32.ShellExecuteW(None, "open", py, params, dest, 1)
+        return rc > 32
     except Exception:
         return False
 
@@ -284,13 +302,9 @@ if __name__ == "__main__":
         alert("Webpage Studio",
               "安装没有完成（错误码 %s）。\n\n日志：%s" % (code, log_path))
     sys.stdout.buffer.close()
-    # Only wait for a key when a real console is attached; the installer must
-    # also finish unattended (tests, remote sessions).
-    try:
-        if sys.stdin is not None and sys.stdin.isatty():
-            input("\n  Press Enter to close...")
-    except Exception:
-        pass
+    # The completion message box is the user-facing result. Waiting for a
+    # console keypress here would keep the installer alive forever because
+    # isatty() is true when IExpress shows the install program window.
     sys.exit(code)
 '''
 

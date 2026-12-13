@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.19
+
+- 修复安装目录选择器始终回退默认位置：`BROWSEINFOW.pszDisplayName` 被错误声明为 `LPWSTR`，给其赋值 `create_unicode_buffer()` 抛 `TypeError`，异常被静默吞掉，导致每次都使用默认安装路径。现在改为内联 `c_wchar` 数组、让对话框置前，并把选择器异常写入安装日志。
+- 安装完成消息框弹出后不再卡在控制台等待按键；应用改用 ShellExecute 启动，避免安装器因持有子进程句柄而无法退出。
+
 ## 2.2.18
 
 - 修复双击桌面图标打不开：桌面快捷方式用 `pythonw.exe`（无控制台）启动，`sys.stdout`/`sys.stderr` 为 `None`，`print()` 与 `flush()` 抛 `AttributeError`，进程在启动服务前静默退出。现在启动时把空的标准流指向空设备，命令行与双击两种入口都能正常启动。
