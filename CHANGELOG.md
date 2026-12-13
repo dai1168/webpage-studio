@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.13
+
+- 新增矢量徽标 `assets/logo.svg`（圆角矩形之外完全透明，半填充方框字形用矢量路径绘制，不再依赖系统字体）。
+- 桌面/开始菜单快捷方式图标改为由该 SVG 渲染的带透明通道 ico；hub 与工作台的窗口图标（favicon）也换成同一矢量徽标。
+
 ## 2.2.12
 
 - 主界面标题栏新增 GitHub 仓库链接（https://github.com/dai1168/webpage-studio）和「卸载」按钮。
