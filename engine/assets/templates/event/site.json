@@ -1,0 +1,273 @@
+{
+  "meta": {
+    "title": "FRONTIER 2026 · 独立创造者大会",
+    "description": "2026 年 4 月 18 日，上海。一天，十二个正在发生的项目。",
+    "lang": "zh-CN"
+  },
+  "theme": {
+    "mode": "light",
+    "palette": {
+      "bg": "#f2f7f1",
+      "surface": "#ffffff",
+      "ink": "#11251c",
+      "muted": "#5d7668",
+      "primary": "#1f7a4d",
+      "accent": "#d8f36b",
+      "border": "#d9e6da"
+    },
+    "fonts": {
+      "display": "grotesk",
+      "body": "system"
+    },
+    "radius": 16,
+    "maxWidth": 1120,
+    "density": "comfortable"
+  },
+  "nav": {
+    "brand": "FRONTIER",
+    "links": [
+      {
+        "label": "议程",
+        "href": "#process",
+        "page": "home"
+      },
+      {
+        "label": "讲者",
+        "href": "#team",
+        "page": "home"
+      },
+      {
+        "label": "票务",
+        "href": "#pricing",
+        "page": "home"
+      }
+    ],
+    "cta": {
+      "label": "购票",
+      "href": "#pricing",
+      "page": "home"
+    }
+  },
+  "footer": {
+    "brand": "FRONTIER",
+    "tagline": "独立创造者大会。一年一次，只讲正在发生的事。",
+    "links": [
+      {
+        "label": "hello@frontier.example",
+        "href": "mailto:hello@frontier.example"
+      },
+      {
+        "label": "往届回顾",
+        "href": "#"
+      },
+      {
+        "label": "行为准则",
+        "href": "#"
+      }
+    ],
+    "copyright": "© 2026 FRONTIER. 保留所有权利。"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "name": "首页",
+      "file": "index.html",
+      "inNav": false,
+      "sections": [
+        {
+          "id": "hero-1",
+          "type": "hero",
+          "hidden": false,
+          "props": {
+            "eyebrow": "2026.04.18 · 上海 · 西岸",
+            "title": "一天，\n十二个项目\n正在发生",
+            "text": "不讲方法论，只展示还在半路上的东西。独立开发者、小团队、做硬件的人，各讲 20 分钟。",
+            "actions": [
+              {
+                "label": "买票",
+                "href": "#pricing",
+                "kind": "primary"
+              },
+              {
+                "label": "看议程",
+                "href": "#process",
+                "kind": "ghost"
+              }
+            ],
+            "note": "限额 300 人 · 含午餐与下午茶",
+            "visual": "mock",
+            "media": "",
+            "mediaAlt": "",
+            "layout": "split"
+          }
+        },
+        {
+          "id": "stats-1",
+          "type": "stats",
+          "hidden": false,
+          "props": {
+            "title": "",
+            "items": [
+              {
+                "value": "12",
+                "label": "现场分享"
+              },
+              {
+                "value": "300",
+                "label": "现场席位"
+              },
+              {
+                "value": "1 天",
+                "label": "不设分会场"
+              },
+              {
+                "value": "0",
+                "label": "赞助演讲"
+              }
+            ]
+          }
+        },
+        {
+          "id": "steps-1",
+          "type": "steps",
+          "hidden": false,
+          "props": {
+            "eyebrow": "Agenda",
+            "title": "一天怎么过",
+            "text": "所有分享都在同一个空间，不用赶场。",
+            "items": [
+              {
+                "title": "09:30 开场",
+                "text": "三个 20 分钟的短分享：一个失败的项目、一个刚上线的工具、一个还在做的硬件。"
+              },
+              {
+                "title": "13:30 深水区",
+                "text": "六个项目拆解，讲的人要带真实数据、真实成本和还没解决的问题。"
+              },
+              {
+                "title": "17:00 开放麦",
+                "text": "现场报名，每人 5 分钟。往年最受欢迎的是这一段。"
+              }
+            ]
+          }
+        },
+        {
+          "id": "team-1",
+          "type": "team",
+          "hidden": false,
+          "props": {
+            "eyebrow": "Speakers",
+            "title": "部分讲者",
+            "items": [
+              {
+                "name": "周予",
+                "role": "Kite · 产品",
+                "bio": "把小团队协作工具做到 3000 个付费团队。",
+                "avatar": ""
+              },
+              {
+                "name": "林一",
+                "role": "独立设计师",
+                "bio": "做品牌与界面，最近在折腾一本纸质刊物。",
+                "avatar": ""
+              },
+              {
+                "name": "Ada",
+                "role": "Framecraft · 工程",
+                "bio": "一个人维护的开源渲染库，月下载 40 万次。",
+                "avatar": ""
+              },
+              {
+                "name": "陈默",
+                "role": "青山茶事 · 主理人",
+                "bio": "从茶山到门店，把供应链缩短到两周。",
+                "avatar": ""
+              }
+            ]
+          }
+        },
+        {
+          "id": "pricing-1",
+          "type": "pricing",
+          "hidden": false,
+          "props": {
+            "eyebrow": "Tickets",
+            "title": "票种",
+            "text": "早鸟票售完即止，现场不设售票处。",
+            "items": [
+              {
+                "name": "早鸟",
+                "price": "¥299",
+                "period": "/ 人",
+                "text": "限 100 张",
+                "features": "全天议程\n午餐与下午茶\n现场速记",
+                "cta": "购买早鸟票",
+                "href": "#contact",
+                "featured": true
+              },
+              {
+                "name": "标准",
+                "price": "¥399",
+                "period": "/ 人",
+                "text": "限 180 张",
+                "features": "全天议程\n午餐与下午茶\n现场速记\n回放视频",
+                "cta": "购买标准票",
+                "href": "#contact",
+                "featured": false
+              },
+              {
+                "name": "学生",
+                "price": "¥149",
+                "period": "/ 人",
+                "text": "限 20 张，需验证",
+                "features": "全天议程\n午餐\n现场速记",
+                "cta": "申请学生票",
+                "href": "#contact",
+                "featured": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "faq-1",
+          "type": "faq",
+          "hidden": false,
+          "props": {
+            "eyebrow": "FAQ",
+            "title": "来之前",
+            "items": [
+              {
+                "q": "可以退票吗？",
+                "a": "4 月 10 日前可全额退款，之后可转让给朋友，现场凭二维码入场。"
+              },
+              {
+                "q": "有直播吗？",
+                "a": "标准票含回放，活动结束后两周内上线。现场不直播，鼓励在场交流。"
+              },
+              {
+                "q": "停车和交通？",
+                "a": "场地靠近地铁 11 号线云锦路站，步行 8 分钟。周边有付费停车场。"
+              }
+            ]
+          }
+        },
+        {
+          "id": "contact-1",
+          "type": "contact",
+          "hidden": false,
+          "props": {
+            "eyebrow": "Contact",
+            "title": "团体票或合作",
+            "text": "5 人以上团体票、媒体采访、场地合作，都可以直接联系我们。",
+            "email": "hello@frontier.example",
+            "phone": "",
+            "address": "上海 · 西岸艺术中心 B 馆",
+            "button": "发送",
+            "success": "已收到，我们会在两个工作日内回复。",
+            "action": ""
+          }
+        }
+      ]
+    }
+  ]
+}

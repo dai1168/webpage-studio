@@ -1,0 +1,28 @@
+{
+  "name": "webpage-studio",
+  "displayName": "Webpage Studio",
+  "version": "2.2.0",
+  "type": "mcp",
+  "description": "Build multi-page websites in a local visual workbench: sections, custom elements, page actions, theme, preview, export. 15 components, 11 built-in elements, 6 templates, 3 signature styles.",
+  "entry": "mcp_server.py",
+  "transport": "stdio",
+  "tools": [
+    "studio_list_templates",
+    "studio_list_projects",
+    "studio_create_project",
+    "studio_list_pages",
+    "studio_add_page",
+    "studio_get_site",
+    "studio_update_site",
+    "studio_update_page",
+    "studio_list_elements",
+    "studio_open_workbench",
+    "studio_check_update",
+    "studio_export"
+  ],
+  "permissions": [
+    "local filesystem",
+    "localhost http"
+  ],
+  "install": "python install.py --yes"
+}

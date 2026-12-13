@@ -1,0 +1,84 @@
+{
+  "meta": {
+    "title": "我的网站",
+    "description": "从一个空白区块开始搭建。",
+    "lang": "zh-CN"
+  },
+  "theme": {
+    "mode": "light",
+    "palette": {
+      "bg": "#ffffff",
+      "surface": "#f7f7f5",
+      "ink": "#111111",
+      "muted": "#6b6b66",
+      "primary": "#111111",
+      "accent": "#f05223",
+      "border": "#e7e5df"
+    },
+    "fonts": {
+      "display": "grotesk",
+      "body": "system"
+    },
+    "radius": 14,
+    "maxWidth": 1080,
+    "density": "comfortable"
+  },
+  "nav": {
+    "brand": "我的网站",
+    "links": [],
+    "cta": null
+  },
+  "footer": {
+    "brand": "我的网站",
+    "tagline": "",
+    "links": [],
+    "copyright": "© 2026"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "name": "首页",
+      "file": "index.html",
+      "inNav": false,
+      "sections": [
+        {
+          "id": "blocks-1",
+          "type": "blocks",
+          "hidden": false,
+          "props": {
+            "eyebrow": "",
+            "title": "开始搭建你的页面",
+            "text": "在右侧「添加元素」里选文字、图片、按钮、输入框、滑块或下拉框；也可以从左侧「添加区块」使用现成版式。",
+            "layout": "stack",
+            "gap": 16,
+            "items": [
+              {
+                "kind": "heading",
+                "text": "第一屏，从一句话开始",
+                "level": "h2",
+                "align": "left",
+                "span": "auto"
+              },
+              {
+                "kind": "text",
+                "text": "双击画布上的文字可以直接修改。所有改动自动保存，随时可以切到预览模式看真实效果。",
+                "size": "md",
+                "align": "left",
+                "span": "auto"
+              },
+              {
+                "kind": "button",
+                "label": "示例按钮",
+                "href": "#",
+                "style": "primary",
+                "size": "md",
+                "align": "left",
+                "span": "auto"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+# Changelog
+
+## 2.2.0
+
+- **苹果风改为提示词**：删除 `assets/templates/apple`，`init_project.py`、桌面版与插件版的模板列表都不再出现 Apple。新增 `references/apple-prompt.md`（可直接执行的设计提示词），`SKILL.md` 明确「用户要苹果风时读这份提示词现场生成」，不再展示模板卡片。
+- **更新通道**：新增 `engine/scripts/update_check.py`（GitHub Releases API，stdlib，离线安全，缓存 6 小时）。桌面版启动后台检查、标题栏显示版本与「检查更新」、`/api/update` 接口；MCP 插件新增 `studio_check_update` 工具；桌面与插件安装脚本支持 `--check-update` 与 `--upgrade`。
+- **开源仓库化**：仓库拆为 `engine/` `desktop/` `plugin/` `tools/`，`tools/build.py` 从仓库打包三个 zip；新增 GitHub Actions 发布工作流（tag 与 `engine/VERSION` 不一致直接失败）。
+- 文档：重写根 README，新增 CONTRIBUTING、.gitignore、`engine/VERSION`。
+
+## 2.1.0
+
+- **Apple HIG 视觉语言**：`theme.style` 新增 `apple`，`APPLE_CSS` 以 `html[data-style="apple"]` 限定；新增预设 `apple` / `apple-dark`。字号取 Dynamic Type Large 阶，按钮 44×44pt 热区与胶囊形状，单一 systemBlue，深色纯黑。
+- **真实设备外壳**：预览模式下按宽度渲染 iPhone / iPad / MacBook 外壳（灵动岛、状态栏、侧键、Home 条、红绿灯、地址栏、摄像头凹槽、铝底），自动等比缩放并显示比例，拖拽改尺寸按缩放换算。
+- 修复：`hero.center` 缺 `.hero-copy` 居中规则导致文字左对齐；导航显式链接与 `inNav` 自动追加重复；`state.customEls` 被无条件清空导致刷新后自定义元素丢失；切换视觉语言与保存的竞态；笔记本摄像头凹槽压住地址栏。
+
+## 2.0.0
+
+- **多页面**：`site.json` 升级为 `pages[]`，首页固定 `index.html`；工作台支持新建 / 复制 / 删除 / 设为首页 / 导航开关。
+- **元素动作**：按钮与图片支持 `action`（page / anchor / url / email / tel，可设新标签页）。
+- **自定义元素**：`elements.json` + 工作台可视化编辑器（字段、HTML 模板、CSS）。
+- **可拖拽分栏**：左右控制栏宽度可拖，记忆到 localStorage。
+- **三个发行版**：桌面应用、Agent 技能、DeepSeek / MCP 插件，安装脚本均支持 `--yes`。
+
+## 1.1.0
+
+- 手动建站：`--blank` 空白模板、自由区块与 11 种元素（含输入框、下拉框、滑块、勾选框）。
+- 编辑 / 预览同屏切换，预览可改宽高、适应窗口、拖拽缩放。
+- 点画布区块或元素，右侧面板自动定位并高亮。
+
+## 1.0.0
+
+- 首个版本：`site.json` 驱动渲染、14 个组件、5 套主题预设、可视化工作台、单文件导出。

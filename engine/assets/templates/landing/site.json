@@ -1,0 +1,362 @@
+{
+  "meta": {
+    "title": "Kite 协作笔记",
+    "description": "把讨论、文档和任务放在一处的轻量协作空间。",
+    "lang": "zh-CN"
+  },
+  "theme": {
+    "mode": "dark",
+    "palette": {
+      "bg": "#0b0d12",
+      "surface": "#141922",
+      "ink": "#f1f4f9",
+      "muted": "#9aa4b5",
+      "primary": "#7c93ff",
+      "accent": "#3ee0c4",
+      "border": "#242c39"
+    },
+    "fonts": {
+      "display": "grotesk",
+      "body": "system"
+    },
+    "radius": 14,
+    "maxWidth": 1120,
+    "density": "comfortable"
+  },
+  "nav": {
+    "brand": "Kite",
+    "links": [
+      {
+        "label": "能力",
+        "href": "#features",
+        "page": "home"
+      },
+      {
+        "label": "价格",
+        "href": "#pricing",
+        "page": "home"
+      },
+      {
+        "label": "问答",
+        "href": "#faq",
+        "page": "home"
+      }
+    ],
+    "cta": {
+      "label": "免费试用",
+      "href": "#pricing",
+      "page": "home"
+    }
+  },
+  "footer": {
+    "brand": "Kite",
+    "tagline": "为小团队做的协作空间。讨论、文档、任务，一条线。",
+    "links": [
+      {
+        "label": "hello@kite.example",
+        "href": "mailto:hello@kite.example"
+      },
+      {
+        "label": "更新日志",
+        "href": "#"
+      },
+      {
+        "label": "隐私",
+        "href": "#"
+      }
+    ],
+    "copyright": "© 2026 Kite Labs. 保留所有权利。"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "name": "首页",
+      "file": "index.html",
+      "inNav": false,
+      "sections": [
+        {
+          "id": "hero-1",
+          "type": "hero",
+          "hidden": false,
+          "props": {
+            "eyebrow": "Kite · 团队协作空间",
+            "title": "讨论、文档、任务\n终于在一个地方",
+            "text": "把散落在聊天记录里的决定，变成可以继续推进的文档和任务。Kite 为五人到五十人的团队设计。",
+            "actions": [
+              {
+                "label": "免费开始",
+                "href": "#pricing",
+                "kind": "primary"
+              },
+              {
+                "label": "看 3 分钟演示",
+                "href": "#features",
+                "kind": "ghost"
+              }
+            ],
+            "note": "无需信用卡 · 3 分钟完成迁移",
+            "visual": "mock",
+            "media": "",
+            "mediaAlt": "",
+            "layout": "split"
+          }
+        },
+        {
+          "id": "logos-1",
+          "type": "logos",
+          "hidden": false,
+          "props": {
+            "title": "3,000+ 团队正在使用",
+            "items": "Northwind\nAcme Labs\nFramecraft\nMono Studio\nKite&Co\nLumen"
+          }
+        },
+        {
+          "id": "features-1",
+          "type": "features",
+          "hidden": false,
+          "props": {
+            "eyebrow": "Why Kite",
+            "title": "少一次复制粘贴，多一小时专注",
+            "text": "不是一个更大的聊天窗口，而是一条从讨论到交付的连续路径。",
+            "columns": "3",
+            "items": [
+              {
+                "icon": "◆",
+                "title": "讨论即文档",
+                "text": "选中任意消息，一键沉淀成带上下文的文档段落，不再靠记忆复原结论。"
+              },
+              {
+                "icon": "✦",
+                "title": "任务有出处",
+                "text": "每个任务都保留来源讨论，接手的人能看懂为什么做、当时排除了什么。"
+              },
+              {
+                "icon": "◈",
+                "title": "搜索整个上下文",
+                "text": "按项目、人、时间检索，找到的不只是关键词，还有前后的决策过程。"
+              }
+            ]
+          }
+        },
+        {
+          "id": "imageText-1",
+          "type": "imageText",
+          "hidden": false,
+          "props": {
+            "eyebrow": "How it works",
+            "title": "从一句讨论，\n长成一份可交付的方案",
+            "text": "Kite 不在聊天之外再造一个工作流。讨论结束后，相关片段会自动聚合成草稿，你只需要删掉多余的、补上缺失的。",
+            "bullets": "消息、文档、任务共用一套引用关系\n变更记录可追溯到具体的人和时间\n导出 Markdown，随时离开",
+            "image": "",
+            "side": "right"
+          }
+        },
+        {
+          "id": "stats-1",
+          "type": "stats",
+          "hidden": false,
+          "props": {
+            "title": "",
+            "items": [
+              {
+                "value": "38%",
+                "label": "会议时间平均下降"
+              },
+              {
+                "value": "3 分钟",
+                "label": "从讨论到文档草稿"
+              },
+              {
+                "value": "99.99%",
+                "label": "过去 12 个月可用性"
+              }
+            ]
+          }
+        },
+        {
+          "id": "testimonials-1",
+          "type": "testimonials",
+          "hidden": false,
+          "props": {
+            "eyebrow": "Voices",
+            "title": "小团队的真实反馈",
+            "items": [
+              {
+                "quote": "以前项目复盘要翻两周的聊天记录。现在直接打开项目页，决策、任务和结果都在一条线上。",
+                "name": "周予",
+                "role": "产品负责人 · 12 人团队"
+              },
+              {
+                "quote": "最惊喜的是新人上手。他不用问我们为什么这么做，文档里都留着当时的讨论。",
+                "name": "Ada",
+                "role": "设计总监 · Framecraft"
+              }
+            ]
+          }
+        },
+        {
+          "id": "pricing-1",
+          "type": "pricing",
+          "hidden": false,
+          "props": {
+            "eyebrow": "Pricing",
+            "title": "按团队规模，不按人头焦虑",
+            "text": "所有方案都包含完整功能，区别只在协作人数和历史版本。",
+            "items": [
+              {
+                "name": "起步",
+                "price": "¥0",
+                "period": "/ 永久",
+                "text": "5 人以内",
+                "features": "3 个项目\n90 天历史\nMarkdown 导出",
+                "cta": "免费使用",
+                "href": "#pricing",
+                "featured": false
+              },
+              {
+                "name": "团队",
+                "price": "¥49",
+                "period": "/ 人 / 月",
+                "text": "5–50 人团队",
+                "features": "无限项目\n完整历史版本\n权限与审计日志\n优先支持",
+                "cta": "开始 14 天试用",
+                "href": "#pricing",
+                "featured": true
+              },
+              {
+                "name": "企业",
+                "price": "定制",
+                "period": "",
+                "text": "50 人以上",
+                "features": "私有部署\nSSO / SCIM\n专属成功经理",
+                "cta": "联系我们",
+                "href": "#pricing",
+                "featured": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "faq-1",
+          "type": "faq",
+          "hidden": false,
+          "props": {
+            "eyebrow": "FAQ",
+            "title": "你可能想问",
+            "items": [
+              {
+                "q": "和 Notion、飞书文档有什么区别？",
+                "a": "Kite 从讨论出发：消息本身就是素材，文档由讨论自动聚合。你不需要先想清楚结构再动笔。"
+              },
+              {
+                "q": "数据可以导出吗？",
+                "a": "可以。项目和文档都能导出为 Markdown，附件保留原始文件，不锁定格式。"
+              },
+              {
+                "q": "支持私有部署吗？",
+                "a": "企业版支持 Docker 私有部署，包含 SSO、审计日志和数据留存策略。"
+              }
+            ]
+          }
+        },
+        {
+          "id": "cta-1",
+          "type": "cta",
+          "hidden": false,
+          "props": {
+            "eyebrow": "",
+            "title": "把这周的讨论，变成下周的进度",
+            "text": "导入一个现有项目，10 分钟内看到差别。",
+            "actions": [
+              {
+                "label": "免费开始",
+                "href": "#pricing",
+                "kind": "primary"
+              }
+            ],
+            "note": "不需要绑卡"
+          }
+        }
+      ]
+    },
+    {
+      "id": "about",
+      "name": "关于",
+      "file": "about.html",
+      "inNav": true,
+      "sections": [
+        {
+          "id": "about-hero",
+          "type": "blocks",
+          "hidden": false,
+          "props": {
+            "eyebrow": "About Kite",
+            "title": "为什么做 Kite",
+            "text": "我们是一支五人的小团队，之前在大公司里做协作工具，受够了「讨论完就散」的流程。",
+            "layout": "stack",
+            "gap": 16,
+            "items": [
+              {
+                "kind": "heading",
+                "text": "讨论应该留下痕迹",
+                "level": "h2",
+                "align": "left",
+                "span": "auto"
+              },
+              {
+                "kind": "text",
+                "text": "Kite 从一个很小的想法开始：把一次讨论里真正有用的部分自动留下来，变成可以继续推进的文档和任务。三年过去，三千多个团队在用它做这件事。",
+                "size": "md",
+                "align": "left",
+                "span": "auto"
+              },
+              {
+                "kind": "button",
+                "label": "回到首页",
+                "href": "#",
+                "style": "ghost",
+                "size": "md",
+                "align": "left",
+                "span": "auto",
+                "action": {
+                  "type": "page",
+                  "value": "home",
+                  "newTab": false
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "about-team",
+          "type": "team",
+          "hidden": false,
+          "props": {
+            "eyebrow": "Team",
+            "title": "做事的人",
+            "items": [
+              {
+                "name": "周予",
+                "role": "产品",
+                "bio": "负责方向与取舍，写过十年代码。",
+                "avatar": ""
+              },
+              {
+                "name": "林一",
+                "role": "设计",
+                "bio": "关注信息层次与细节。",
+                "avatar": ""
+              },
+              {
+                "name": "Ada",
+                "role": "工程",
+                "bio": "把复杂的东西做简单。",
+                "avatar": ""
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

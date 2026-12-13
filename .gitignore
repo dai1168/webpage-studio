@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+
+# build output
+out/
+.stage/
+dist/
+*.zip
+*.tmp
+*.old-*
+
+# editors / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# local playgrounds
+demo/
+demo-*/
+index.html
+about.html
+site.json.tmp

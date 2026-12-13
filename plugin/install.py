@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Install the Webpage Studio plugin for DeepSeek / MCP-capable agents.
+
+    python install.py --yes
+    python install.py --yes --dest DIR
+    python install.py --yes --write-config path/to/mcp.json
+
+The plugin is a stdio MCP server. --write-config merges the server entry into an
+existing JSON config file, creating it if needed.
+"""
+
+import argparse
+import json
+import os
+import shutil
+import sys
+import tempfile
+
+SRC = os.path.dirname(os.path.abspath(__file__))
+NAME = "webpage-studio"
+
+
+def default_dest():
+    if os.name == "nt":
+        base = os.environ.get("APPDATA") or os.path.expanduser("~")
+        return os.path.join(base, "DeepSeek", "plugins", NAME)
+    return os.path.join(os.path.expanduser("~"), ".deepseek", "plugins", NAME)
+
+
+def entry(dest):
+    return {"command": sys.executable, "args": [os.path.join(dest, "mcp_server.py")]}
+
+
+def _updater():
+    """Import the engine's update checker without requiring it for normal installs."""
+    scripts = os.path.join(os.path.dirname(os.path.abspath(__file__)), "engine", "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    import update_check  # noqa: E402
+    return update_check
+
+
+def check_for_update(repo=None):
+    try:
+        updater = _updater()
+        result = updater.check(repo=repo, force=True)
+    except Exception as exc:
+        return {"ok": False, "error": str(exc), "hasUpdate": False}
+    print(updater.summary(result))
+    if result.get("ok") and result.get("hasUpdate"):
+        print("  release: %s" % result.get("url"))
+    return result
+
+
+def upgrade(kind, repo=None, dest=None):
+    """Download the latest release asset for this package and reinstall it."""
+    try:
+        updater = _updater()
+        result = updater.check(repo=repo, force=True)
+    except Exception as exc:
+        print("update check failed: %s" % exc)
+        return 1
+    if not result.get("ok"):
+        print("update check failed: %s" % result.get("error"))
+        return 1
+    if not result.get("hasUpdate"):
+        print("already up to date (%s)" % result.get("current"))
+        return 0
+    asset = updater.pick_asset(result, kind)
+    if not asset:
+        print("release v%s has no %s asset; open %s" % (result.get("latest"), kind, result.get("url")))
+        return 1
+    tmpdir = tempfile.mkdtemp(prefix="ws-upgrade-")
+    zip_path = os.path.join(tmpdir, asset["name"])
+    print("downloading v%s ..." % result.get("latest"))
+    try:
+        updater.download(asset["url"], zip_path)
+    except Exception as exc:
+        print("download failed: %s" % exc)
+        return 1
+    import zipfile
+    out = os.path.join(tmpdir, "pkg")
+    with zipfile.ZipFile(zip_path) as zf:
+        zf.extractall(out)
+    roots = [os.path.join(out, d) for d in os.listdir(out) if os.path.isdir(os.path.join(out, d))]
+    root = roots[0] if roots else out
+    installer = os.path.join(root, "install.py")
+    if not os.path.isfile(installer):
+        print("downloaded package has no install.py")
+        return 1
+    cmd = [sys.executable, installer, "--yes", "--force"]
+    if dest:
+        cmd += ["--dest", dest]
+    print("reinstalling into %s" % (dest or "the default location"))
+    import subprocess
+    return subprocess.call(cmd)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dest", default=default_dest())
+    ap.add_argument("--write-config", default=None)
+    ap.add_argument("--yes", action="store_true")
+    ap.add_argument("--force", action="store_true")
+    ap.add_argument("--check-update", action="store_true", help="only check GitHub for a newer release")
+    ap.add_argument("--upgrade", action="store_true", help="download the latest release and reinstall")
+    ap.add_argument("--repo", default=None, help="owner/name, defaults to WEBPAGE_STUDIO_REPO")
+    args = ap.parse_args()
+
+    if args.check_update:
+        return check_for_update(args.repo)
+    if args.upgrade:
+        return upgrade('plugin', args.repo, os.path.abspath(os.path.expanduser(args.dest)))
+    dest = os.path.abspath(os.path.expanduser(args.dest))
+    if os.path.exists(dest) and not args.force:
+        print("already installed: %s" % dest)
+    else:
+        if os.path.exists(dest):
+            backup = dest + ".old-%d" % int(__import__("time").time())
+            shutil.move(dest, backup)
+            print("previous install moved to %s" % backup)
+        tmp = tempfile.mkdtemp()
+        payload = os.path.join(tmp, NAME)
+        shutil.copytree(SRC, payload, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".git"))
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        shutil.move(payload, dest)
+        shutil.rmtree(tmp, ignore_errors=True)
+        print("installed: %s" % dest)
+
+    cfg = {"mcpServers": {NAME: entry(dest)}}
+    if args.write_config:
+        path = os.path.abspath(os.path.expanduser(args.write_config))
+        data = {}
+        if os.path.isfile(path):
+            try:
+                with open(path, encoding="utf-8") as fh:
+                    data = json.load(fh)
+            except ValueError:
+                data = {}
+        data.setdefault("mcpServers", {})[NAME] = entry(dest)
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(data, fh, ensure_ascii=False, indent=2)
+        print("config updated: %s" % path)
+
+    print("mcp server: %s" % os.path.join(dest, "mcp_server.py"))
+    print("config snippet:")
+    print(json.dumps(cfg, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()

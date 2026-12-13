@@ -1,0 +1,214 @@
+{
+  "meta": {
+    "title": "林一 · 独立设计师",
+    "description": "品牌与界面设计，做能被记住的小东西。",
+    "lang": "zh-CN"
+  },
+  "theme": {
+    "mode": "light",
+    "palette": {
+      "bg": "#f6f2ea",
+      "surface": "#fffdf8",
+      "ink": "#1e1a15",
+      "muted": "#6f6559",
+      "primary": "#1e1a15",
+      "accent": "#b4462a",
+      "border": "#e1d7c7"
+    },
+    "fonts": {
+      "display": "serif",
+      "body": "system"
+    },
+    "radius": 12,
+    "maxWidth": 1080,
+    "density": "airy"
+  },
+  "nav": {
+    "brand": "林一",
+    "links": [
+      {
+        "label": "作品",
+        "href": "#work",
+        "page": "home"
+      },
+      {
+        "label": "关于",
+        "href": "#about",
+        "page": "home"
+      },
+      {
+        "label": "联系",
+        "href": "#contact",
+        "page": "home"
+      }
+    ],
+    "cta": {
+      "label": "聊聊",
+      "href": "#contact",
+      "page": "home"
+    }
+  },
+  "footer": {
+    "brand": "林一",
+    "tagline": "独立设计师。品牌、界面、包装。",
+    "links": [
+      {
+        "label": "Email",
+        "href": "mailto:hello@linyi.example"
+      },
+      {
+        "label": "Instagram",
+        "href": "#"
+      },
+      {
+        "label": "Are.na",
+        "href": "#"
+      }
+    ],
+    "copyright": "© 2026 林一. 本站作品与文字未经许可请勿转载。"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "name": "首页",
+      "file": "index.html",
+      "inNav": false,
+      "sections": [
+        {
+          "id": "hero-1",
+          "type": "hero",
+          "hidden": false,
+          "props": {
+            "eyebrow": "Independent designer · Shanghai",
+            "title": "做能被记住的\n小东西",
+            "text": "品牌、界面与包装。过去八年，帮 30 多个团队把想法整理成看得见、用得上的样子。",
+            "actions": [
+              {
+                "label": "看作品",
+                "href": "#work",
+                "kind": "primary"
+              },
+              {
+                "label": "写信给我",
+                "href": "#contact",
+                "kind": "ghost"
+              }
+            ],
+            "note": "目前接受 2027 年第一季度的项目",
+            "visual": "none",
+            "media": "",
+            "mediaAlt": "",
+            "layout": "center"
+          }
+        },
+        {
+          "id": "gallery-1",
+          "type": "gallery",
+          "hidden": false,
+          "props": {
+            "eyebrow": "Selected work",
+            "title": "几件最近做完的事",
+            "text": "从命名、标志到网站上线，完整参与。",
+            "columns": "2",
+            "items": [
+              {
+                "image": "",
+                "caption": "青山茶事",
+                "meta": "品牌 / 包装 · 2026"
+              },
+              {
+                "image": "",
+                "caption": "Fold 阅读器",
+                "meta": "产品 / 界面 · 2026"
+              },
+              {
+                "image": "",
+                "caption": "Common Ground",
+                "meta": "空间 / 导视 · 2025"
+              },
+              {
+                "image": "",
+                "caption": "白鹭计划",
+                "meta": "公益 / 视觉 · 2025"
+              }
+            ]
+          }
+        },
+        {
+          "id": "imageText-1",
+          "type": "imageText",
+          "hidden": false,
+          "props": {
+            "eyebrow": "About",
+            "title": "先想清楚，\n再动手",
+            "text": "多数项目的问题不在视觉，而在没想清楚要对谁说什么。我习惯先花一周把定位、语气和使用场景聊透，再进入设计。过程慢一点，返工少很多。",
+            "bullets": "品牌策略与命名\n视觉识别系统\n网站与产品界面",
+            "image": "",
+            "side": "left"
+          }
+        },
+        {
+          "id": "steps-1",
+          "type": "steps",
+          "hidden": false,
+          "props": {
+            "eyebrow": "Process",
+            "title": "合作方式",
+            "text": "",
+            "items": [
+              {
+                "title": "一次长谈",
+                "text": "90 分钟，把目标、受众、限制条件说清楚。我会给出初步判断和范围建议。"
+              },
+              {
+                "title": "两轮方案",
+                "text": "第一轮定方向，第二轮做细节。每轮都有可点击的原型，不做无法验证的漂亮稿。"
+              },
+              {
+                "title": "交付与陪跑",
+                "text": "源文件、规范文档和两周上线支持。之后按需按小时计费。"
+              }
+            ]
+          }
+        },
+        {
+          "id": "testimonials-1",
+          "type": "testimonials",
+          "hidden": false,
+          "props": {
+            "eyebrow": "Kind words",
+            "title": "",
+            "items": [
+              {
+                "quote": "他先问了我们三个没人答得上来的问题，然后方案就顺了。",
+                "name": "陈默",
+                "role": "青山茶事 · 主理人"
+              },
+              {
+                "quote": "交付的规范文档让我们的开发少走了两个月弯路。",
+                "name": "Ada",
+                "role": "Fold · 产品负责人"
+              }
+            ]
+          }
+        },
+        {
+          "id": "contact-1",
+          "type": "contact",
+          "hidden": false,
+          "props": {
+            "eyebrow": "Contact",
+            "title": "有项目想聊？",
+            "text": "写清楚背景、目标和大致的预算范围，我通常两天内回复。",
+            "email": "hello@linyi.example",
+            "phone": "",
+            "address": "上海 · 徐汇",
+            "button": "发送",
+            "success": "收到了，会尽快回复你。",
+            "action": ""
+          }
+        }
+      ]
+    }
+  ]
+}

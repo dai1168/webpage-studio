@@ -1,0 +1,206 @@
+{
+  "meta": {
+    "title": "FRONTIER 动手工作坊",
+    "description": "两天，把想法做成能用的东西。2026 年 3 月，上海。",
+    "lang": "zh-CN"
+  },
+  "theme": {
+    "mode": "light",
+    "palette": {
+      "bg": "#f2f7f1",
+      "surface": "#ffffff",
+      "ink": "#11251c",
+      "muted": "#5d7668",
+      "primary": "#1f7a4d",
+      "accent": "#d8f36b",
+      "border": "#d9e6da"
+    },
+    "fonts": {
+      "display": "grotesk",
+      "body": "system"
+    },
+    "radius": 14,
+    "maxWidth": 1080,
+    "density": "comfortable"
+  },
+  "nav": {
+    "brand": "FRONTIER 工作坊",
+    "links": [
+      {
+        "label": "报名",
+        "href": "#content",
+        "page": "home"
+      },
+      {
+        "label": "问答",
+        "href": "#faq",
+        "page": "home"
+      }
+    ],
+    "cta": {
+      "label": "占个位",
+      "href": "#content",
+      "page": "home"
+    }
+  },
+  "footer": {
+    "brand": "FRONTIER 工作坊",
+    "tagline": "两天，把想法做成能用的东西。",
+    "links": [
+      {
+        "label": "hello@frontier.example",
+        "href": "mailto:hello@frontier.example"
+      },
+      {
+        "label": "往期回顾",
+        "href": "#"
+      }
+    ],
+    "copyright": "© 2026 FRONTIER Studio. 保留所有权利。"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "name": "首页",
+      "file": "index.html",
+      "inNav": false,
+      "sections": [
+        {
+          "id": "hero-1",
+          "type": "hero",
+          "hidden": false,
+          "props": {
+            "eyebrow": "2026.03.14–15 · 上海",
+            "title": "两天，\n把想法做成能用的东西",
+            "text": "不讲理论，直接动手。带一个真实问题来，两天后带走一个能跑的原型、一份可执行的下一步计划。",
+            "actions": [
+              {
+                "label": "立即报名",
+                "href": "#content",
+                "kind": "primary"
+              },
+              {
+                "label": "看常见问题",
+                "href": "#faq",
+                "kind": "ghost"
+              }
+            ],
+            "note": "每场 24 人 · 含午餐与材料",
+            "visual": "mock",
+            "media": "",
+            "mediaAlt": "",
+            "layout": "split"
+          }
+        },
+        {
+          "id": "blocks-1",
+          "type": "blocks",
+          "hidden": false,
+          "props": {
+            "eyebrow": "Registration",
+            "title": "报名信息",
+            "text": "填写后我们会在两个工作日内确认名额。带 * 的为必填项。",
+            "layout": "stack",
+            "gap": 16,
+            "items": [
+              {
+                "kind": "image",
+                "src": "",
+                "alt": "往期现场",
+                "ratio": "16/9",
+                "radius": 14,
+                "caption": "往期工作坊现场 · 上海",
+                "span": "auto"
+              },
+              {
+                "kind": "input",
+                "label": "姓名",
+                "placeholder": "怎么称呼你",
+                "type": "text",
+                "required": true,
+                "help": "",
+                "span": "auto"
+              },
+              {
+                "kind": "input",
+                "label": "邮箱",
+                "placeholder": "you@example.com",
+                "type": "email",
+                "required": true,
+                "help": "用于发送确认信与行前材料",
+                "span": "auto"
+              },
+              {
+                "kind": "select",
+                "label": "参加场次",
+                "options": "周六 · 基础场\n周日 · 进阶场\n两天都参加",
+                "value": "",
+                "help": "",
+                "span": "auto"
+              },
+              {
+                "kind": "range",
+                "label": "同行人数",
+                "min": 1,
+                "max": 6,
+                "step": 1,
+                "value": 2,
+                "unit": " 人",
+                "showValue": true,
+                "span": "auto"
+              },
+              {
+                "kind": "textarea",
+                "label": "你想解决的问题",
+                "placeholder": "用一两句话描述，我们据此调整案例",
+                "rows": 4,
+                "required": false,
+                "help": "",
+                "span": "auto"
+              },
+              {
+                "kind": "checkbox",
+                "label": "我同意活动拍摄与隐私条款",
+                "checked": false,
+                "help": "",
+                "span": "auto"
+              },
+              {
+                "kind": "button",
+                "label": "提交报名",
+                "href": "#",
+                "style": "primary",
+                "size": "md",
+                "align": "left",
+                "span": "auto"
+              }
+            ]
+          }
+        },
+        {
+          "id": "faq-1",
+          "type": "faq",
+          "hidden": false,
+          "props": {
+            "eyebrow": "FAQ",
+            "title": "来之前",
+            "items": [
+              {
+                "q": "需要会写代码吗？",
+                "a": "不需要。两天里会用可视化工具完成大部分工作，代码只作为可选项出现。"
+              },
+              {
+                "q": "要带什么？",
+                "a": "笔记本电脑、充电器，以及一个你真正想解决的问题。材料与午餐由我们提供。"
+              },
+              {
+                "q": "可以退款吗？",
+                "a": "开场前七天可全额退款，之后可转让名额，现场凭确认邮件入场。"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

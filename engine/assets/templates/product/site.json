@@ -1,0 +1,264 @@
+{
+  "meta": {
+    "title": "ORBIT 桌面音箱",
+    "description": "一只不用看说明书的小音箱。",
+    "lang": "zh-CN"
+  },
+  "theme": {
+    "mode": "light",
+    "palette": {
+      "bg": "#fbfbf9",
+      "surface": "#ffffff",
+      "ink": "#0a0a0a",
+      "muted": "#66665f",
+      "primary": "#0a0a0a",
+      "accent": "#ffd60a",
+      "border": "#e5e5e0"
+    },
+    "fonts": {
+      "display": "display",
+      "body": "system"
+    },
+    "radius": 8,
+    "maxWidth": 1200,
+    "density": "comfortable"
+  },
+  "nav": {
+    "brand": "ORBIT",
+    "links": [
+      {
+        "label": "声音",
+        "href": "#features",
+        "page": "home"
+      },
+      {
+        "label": "细节",
+        "href": "#work",
+        "page": "home"
+      },
+      {
+        "label": "问答",
+        "href": "#faq",
+        "page": "home"
+      }
+    ],
+    "cta": {
+      "label": "预订",
+      "href": "#contact",
+      "page": "home"
+    }
+  },
+  "footer": {
+    "brand": "ORBIT",
+    "tagline": "一只不用看说明书的小音箱。",
+    "links": [
+      {
+        "label": "hello@orbit.example",
+        "href": "mailto:hello@orbit.example"
+      },
+      {
+        "label": "售后",
+        "href": "#"
+      },
+      {
+        "label": "经销商",
+        "href": "#"
+      }
+    ],
+    "copyright": "© 2026 ORBIT Audio. All rights reserved."
+  },
+  "pages": [
+    {
+      "id": "home",
+      "name": "首页",
+      "file": "index.html",
+      "inNav": false,
+      "sections": [
+        {
+          "id": "hero-1",
+          "type": "hero",
+          "hidden": false,
+          "props": {
+            "eyebrow": "ORBIT · 2026",
+            "title": "声音应该\n不用调",
+            "text": "一只放在桌上就对的音箱。没有 App，没有七段均衡器，只有一个旋钮。",
+            "actions": [
+              {
+                "label": "预订一台",
+                "href": "#contact",
+                "kind": "primary"
+              },
+              {
+                "label": "听它说话",
+                "href": "#work",
+                "kind": "ghost"
+              }
+            ],
+            "note": "首批 500 台 · 2027 年 1 月发货",
+            "visual": "mock",
+            "media": "",
+            "mediaAlt": "",
+            "layout": "center"
+          }
+        },
+        {
+          "id": "stats-1",
+          "type": "stats",
+          "hidden": false,
+          "props": {
+            "title": "",
+            "items": [
+              {
+                "value": "28 Hz",
+                "label": "低频下潜"
+              },
+              {
+                "value": "12 h",
+                "label": "单次充电续航"
+              },
+              {
+                "value": "1",
+                "label": "个旋钮"
+              },
+              {
+                "value": "0",
+                "label": "个 App"
+              }
+            ]
+          }
+        },
+        {
+          "id": "features-1",
+          "type": "features",
+          "hidden": false,
+          "props": {
+            "eyebrow": "Sound",
+            "title": "把调音师的活\n提前做完",
+            "text": "出厂前每台都单独校准，房间小一点、桌面近一点，声音也不会糊。",
+            "columns": "3",
+            "items": [
+              {
+                "icon": "◈",
+                "title": "近场校准",
+                "text": "针对 0.5–1.5 米的桌面距离调平，人声不后缩。"
+              },
+              {
+                "icon": "◆",
+                "title": "被动辐射器",
+                "text": "两只被动单元补足低频，小体积也有下潜。"
+              },
+              {
+                "icon": "✦",
+                "title": "一键切换",
+                "text": "旋钮按住两秒，在桌面与房间两种模式间切换。"
+              }
+            ]
+          }
+        },
+        {
+          "id": "imageText-1",
+          "type": "imageText",
+          "hidden": false,
+          "props": {
+            "eyebrow": "Design",
+            "title": "一整块铝，\n只有一个缝",
+            "text": "外壳由整块铝铣出，网罩与箱体之间只有一条 0.8 毫米的分割线。旋钮的阻尼调了 14 版，转起来像拧一支好钢笔。",
+            "bullets": "阳极氧化铝外壳，两种颜色\n织物网罩可拆下清洗\nUSB-C 供电，支持 3.5 mm 输入",
+            "image": "",
+            "side": "right"
+          }
+        },
+        {
+          "id": "gallery-1",
+          "type": "gallery",
+          "hidden": false,
+          "props": {
+            "eyebrow": "Details",
+            "title": "看近一点",
+            "text": "",
+            "columns": "3",
+            "items": [
+              {
+                "image": "",
+                "caption": "旋钮",
+                "meta": "14 版阻尼"
+              },
+              {
+                "image": "",
+                "caption": "网罩",
+                "meta": "可拆洗织物"
+              },
+              {
+                "image": "",
+                "caption": "背面",
+                "meta": "USB-C / 3.5 mm"
+              }
+            ]
+          }
+        },
+        {
+          "id": "faq-1",
+          "type": "faq",
+          "hidden": false,
+          "props": {
+            "eyebrow": "FAQ",
+            "title": "买之前想知道",
+            "items": [
+              {
+                "q": "需要连 App 吗？",
+                "a": "不需要。所有操作都在机身旋钮上完成，固件更新通过 USB-C 连接电脑。"
+              },
+              {
+                "q": "可以连电视吗？",
+                "a": "可以。3.5 mm 或 USB-C 音频输入都支持，切换时自动识别。"
+              },
+              {
+                "q": "发货和保修？",
+                "a": "首批 2027 年 1 月按预订顺序发货，整机两年保修，七天无理由退货。"
+              }
+            ]
+          }
+        },
+        {
+          "id": "cta-1",
+          "type": "cta",
+          "hidden": false,
+          "props": {
+            "eyebrow": "",
+            "title": "首批 500 台",
+            "text": "预订价 ¥1,290，正式售价 ¥1,590。",
+            "actions": [
+              {
+                "label": "预订",
+                "href": "#contact",
+                "kind": "primary"
+              },
+              {
+                "label": "看完整参数",
+                "href": "#faq",
+                "kind": "link"
+              }
+            ],
+            "note": "支持 12 期免息"
+          }
+        },
+        {
+          "id": "contact-1",
+          "type": "contact",
+          "hidden": false,
+          "props": {
+            "eyebrow": "Pre-order",
+            "title": "预订与咨询",
+            "text": "留下邮箱，发货前我们会确认地址与颜色。批量采购或媒体合作也可以直接写在这里。",
+            "email": "hello@orbit.example",
+            "phone": "",
+            "address": "发货地：深圳",
+            "button": "发送",
+            "success": "已收到，我们会尽快回复。",
+            "action": ""
+          }
+        }
+      ]
+    }
+  ]
+}
