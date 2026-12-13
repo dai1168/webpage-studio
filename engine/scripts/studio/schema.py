@@ -160,6 +160,10 @@ TYPE_FIELDS = [
     f("font", "字体", "select", options=["inherit", "system", "serif", "mono"]),
     f("fontSize", "字号 px", "number", min=10, max=96),
 ]
+POSITION_FIELDS = [
+    f("x", "水平偏移 px", "number", min=-2000, max=2000),
+    f("y", "垂直偏移 px", "number", min=-2000, max=2000),
+]
 
 
 def _el(label, icon, description, fields, defaults):
@@ -167,8 +171,8 @@ def _el(label, icon, description, fields, defaults):
         "label": label,
         "icon": icon,
         "description": description,
-        "fields": fields + TYPE_FIELDS + [SPAN_FIELD],
-        "defaults": dict(defaults, span="auto", font="inherit", fontSize=0),
+        "fields": fields + TYPE_FIELDS + POSITION_FIELDS + [SPAN_FIELD],
+        "defaults": dict(defaults, span="auto", font="inherit", fontSize=0, x=0, y=0),
     }
 
 
@@ -268,8 +272,10 @@ COMPONENTS = {
             "layout": "stack",
             "gap": 16,
             "items": [
-                {"kind": "heading", "text": "从这里开始", "level": "h2", "align": "left", "span": "auto"},
-                {"kind": "text", "text": "在右侧「元素」里添加文字、图片、按钮或表单控件，也可以在左侧继续添加区块。", "size": "md", "align": "left", "span": "auto"},
+                {"kind": "heading", "text": "从这里开始", "level": "h2", "align": "left", "span": "auto",
+                 "font": "inherit", "fontSize": 0, "x": 0, "y": 0},
+                {"kind": "text", "text": "在右侧「元素」里添加文字、图片、按钮或表单控件，也可以在左侧继续添加区块。",
+                 "size": "md", "align": "left", "span": "auto", "font": "inherit", "fontSize": 0, "x": 0, "y": 0},
             ],
         },
     },

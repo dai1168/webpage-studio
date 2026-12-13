@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20256%20256%22%20width%3D%22256%22%20height%3D%22256%22%20role%3D%22img%22%20aria-label%3D%22Webpage%20Studio%22%3E%20%20%20%3Cdefs%3E%20%20%20%20%20%3ClinearGradient%20id%3D%22ws%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%20gradientTransform%3D%22rotate%288%20.5%20.5%29%22%3E%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%22%20stop-color%3D%22%235b6cff%22%2F%3E%20%20%20%20%20%20%20%3Cstop%20offset%3D%220.6%22%20stop-color%3D%22%238f5bff%22%2F%3E%20%20%20%20%20%20%20%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ff7ac2%22%2F%3E%20%20%20%20%20%3C%2FlinearGradient%3E%20%20%20%3C%2Fdefs%3E%20%20%20%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%22256%22%20height%3D%22256%22%20rx%3D%2256%22%20fill%3D%22url%28%23ws%29%22%2F%3E%20%20%20%3Crect%20x%3D%2272%22%20y%3D%2272%22%20width%3D%22112%22%20height%3D%22112%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%2211%22%2F%3E%20%20%20%3Crect%20x%3D%2272%22%20y%3D%2272%22%20width%3D%2256%22%20height%3D%22112%22%20fill%3D%22%23ffffff%22%2F%3E%20%3C%2Fsvg%3E%20">
+<title>Webpage Studio · 工作台</title>
+<link rel="stylesheet" href="/editor/style.css">
+</head>
+<body>
+<div class="app" id="app">
+  <header class="topbar">
+    <button class="brand" id="brandHome" title="返回主界面">
+      <span class="mark">◧</span>
+      <div class="brand-text">
+        <b>Webpage Studio</b>
+        <span id="projectName">载入中…</span>
+      </div>
+    </button>
+
+    <div class="seg mode-seg" id="modeSeg">
+      <button data-mode="edit" class="on" title="编辑内容">编辑</button>
+      <button data-mode="preview" title="预览并交互">预览</button>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="status" id="status">载入中…</div>
+
+    <div class="tools">
+      <button class="icon" id="undoBtn" title="撤销 (Ctrl+Z)" disabled>↶</button>
+      <button class="icon" id="redoBtn" title="重做 (Ctrl+Shift+Z)" disabled>↷</button>
+      <button class="primary-btn" id="exportBtn">导出</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <aside class="left">
+      <div class="page-bar">
+        <select id="pageSelect" title="当前页面"></select>
+        <button id="pageAdd" title="新建页面">＋</button>
+        <button id="pageManage" title="管理页面">⋯</button>
+      </div>
+      <div class="panel-head">
+        <span>区块</span>
+        <button class="mini" id="addBtn">＋ 添加</button>
+      </div>
+      <ul class="sections" id="sectionList"></ul>
+      <div class="left-foot">
+        <button class="link-btn" id="themeBtn">主题与配色 →</button>
+        <p class="hint">双击画布文字直接改；点画布元素定位属性、左键拖动改位置；拖拽条目排序；拖动两栏边缘调整宽度。</p>
+      </div>
+    </aside>
+
+    <div class="splitter" id="splitL" title="拖动调整宽度"></div>
+
+    <section class="stage" id="stage">
+      <div class="viewport-bar" id="viewportBar" hidden>
+        <div class="vp-presets">
+          <button data-vp="393" data-vph="852" data-kind="phone" title="iPhone 15 Pro">iPhone</button>
+          <button data-vp="375" data-vph="667" data-kind="phone" title="iPhone SE">iPhone SE</button>
+          <button data-vp="834" data-vph="1194" data-kind="tablet" title="iPad Pro 11">iPad</button>
+          <button data-vp="1512" data-vph="982" data-kind="laptop" title="MacBook Pro 14">MacBook</button>
+          <button data-vp="1440" data-vph="900" data-kind="desktop" title="桌面浏览器">桌面</button>
+          <button data-vp="1920" data-vph="1080" data-kind="desktop" title="宽屏">宽屏</button>
+        </div>
+        <div class="vp-size">
+          <label>宽 <input type="number" id="vpW" min="320" max="2400" step="1"></label>
+          <span>×</span>
+          <label>高 <input type="number" id="vpH" min="320" max="3000" step="1"></label>
+        </div>
+        <span class="vp-scale" id="vpScale">100%</span>
+        <button class="vp-fit" id="vpFit">适应窗口</button>
+        <a class="vp-open" id="vpOpen" href="/preview/index.html" target="_blank" rel="noopener">新窗口 ↗</a>
+      </div>
+
+      <div class="empty-stage" id="emptyStage" hidden>
+        <div class="empty-card">
+          <span>◧</span>
+          <b>空白画布</b>
+          <p>从左侧添加一个区块开始，或选「自由区块」自己拼文字、图片、按钮和表单控件。</p>
+          <button class="primary-btn" id="emptyAdd">＋ 添加第一个区块</button>
+        </div>
+      </div>
+
+      <div class="stage-inner" id="stageInner">
+        <div class="device-fit" id="deviceFit">
+          <div class="device-shell" id="deviceShell" data-kind="laptop">
+            <div class="dev-frame" id="device">
+              <div class="dev-bar" id="devBar">
+                <span class="dev-time">9:41</span>
+                <span class="dev-island"></span>
+                <span class="dev-icons">
+                  <svg viewBox="0 0 18 12" width="17" height="11" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.5" y="5.5" width="3" height="6.5" rx="1"/><rect x="9" y="3" width="3" height="9" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+                  <svg viewBox="0 0 16 12" width="15" height="11" aria-hidden="true"><path d="M8 11.2 1.2 4.4a9.6 9.6 0 0 1 13.6 0L8 11.2Z"/></svg>
+                  <span class="dev-batt"><i></i></span>
+                </span>
+                <span class="dev-dots"><i></i><i></i><i></i></span>
+                <span class="dev-url">127.0.0.1</span>
+              </div>
+              <div class="dev-screen" id="devScreen">
+                <iframe id="frame" src="/preview/index.html?edit=1" title="页面预览"></iframe>
+              </div>
+              <div class="dev-foot" id="devFoot"><span class="dev-home"></span></div>
+              <div class="resize-handle" id="resizeHandle" title="拖拽调整画布尺寸"></div>
+            </div>
+            <div class="dev-base" id="devBase"><span></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="splitter" id="splitR" title="拖动调整宽度"></div>
+
+    <aside class="right">
+      <div class="tabs">
+        <button data-tab="content" class="on">内容</button>
+        <button data-tab="theme">主题</button>
+      </div>
+      <div class="pane" id="contentPane"></div>
+      <div class="pane" id="themePane" hidden></div>
+    </aside>
+  </div>
+</div>
+
+<div class="modal" id="addModal" hidden>
+  <div class="modal-box">
+    <div class="modal-head">
+      <b>添加区块</b>
+      <button class="icon" id="closeAdd">✕</button>
+    </div>
+    <div class="modal-body" id="addGrid"></div>
+  </div>
+</div>
+
+<div class="modal" id="pageModal" hidden>
+  <div class="modal-box narrow">
+    <div class="modal-head">
+      <b id="pageModalTitle">页面</b>
+      <button class="icon" id="closePage">✕</button>
+    </div>
+    <div class="modal-body" id="pageBody"></div>
+    <div class="modal-foot" id="pageFoot"></div>
+  </div>
+</div>
+
+<div class="modal" id="elementModal" hidden>
+  <div class="modal-box">
+    <div class="modal-head">
+      <b>自定义元素</b>
+      <button class="icon" id="closeElement">✕</button>
+    </div>
+    <div class="modal-body" id="elementBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="/editor/app.js"></script>
+</body>
+</html>

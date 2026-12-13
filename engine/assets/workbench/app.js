@@ -753,6 +753,26 @@ function sectionAct(act, id) {
   }
 }
 
+function previewPx(value) {
+  const n = Math.round(Number(value) || 0);
+  return Math.max(-2000, Math.min(2000, n));
+}
+
+function updatePreviewPosition(sec, idx) {
+  const item = ((sec.props || {}).items || [])[idx];
+  if (!item) return;
+  const x = previewPx(item.x);
+  const y = previewPx(item.y);
+  let doc;
+  try { doc = frame.contentDocument; } catch (e) { return; }
+  if (!doc) return;
+  const el = doc.querySelector('[data-el="props.items.' + idx + '"]');
+  if (!el) return;
+  el.setAttribute('data-x', String(x));
+  el.setAttribute('data-y', String(y));
+  el.style.transform = (x || y) ? 'translate(' + x + 'px,' + y + 'px)' : '';
+}
+
 function applyLive(path, value) {
   if (path.indexOf('theme.') === 0) { applyThemeVars(); return; }
   const m = path.match(/^pages\.(\d+)\.sections\.(\d+)\.(.+)$/);
@@ -761,6 +781,8 @@ function applyLive(path, value) {
   const sec = pg && pg.sections[Number(m[2])];
   if (!sec) return;
   const rel = m[3];
+  const pos = rel.match(/^props\.items\.(\d+)\.(x|y)$/);
+  if (pos) { updatePreviewPosition(sec, Number(pos[1])); return; }
   if (/\.(media|image|avatar)$/.test(rel)) { state.needReload = true; return; }
   if (/\.body$/.test(rel)) { state.needReload = true; return; }
   let doc;
@@ -1709,6 +1731,21 @@ function onPreviewMessage(e) {
     }
     post({ type: 'select', id: d.id });
     post({ type: 'selectEl', id: d.id, path: d.path });
+  } else if (d.type === 'moveStart') {
+    pushHistory();
+  } else if (d.type === 'moveEl') {
+    const si = pageSections().findIndex((s) => s.id === d.id);
+    if (si < 0 || !d.path) return;
+    const base = 'pages.' + pageIndex() + '.sections.' + si + '.' + d.path;
+    const x = previewPx(d.x);
+    const y = previewPx(d.y);
+    setPath(state.site, base + '.x', x);
+    setPath(state.site, base + '.y', y);
+    syncInspector(base + '.x', x);
+    syncInspector(base + '.y', y);
+    scheduleSave();
+  } else if (d.type === 'moveEnd') {
+    toast('元素位置已更新');
   } else if (d.type === 'field') {
     const si = pageSections().findIndex((s) => s.id === d.id);
     if (si < 0) return;

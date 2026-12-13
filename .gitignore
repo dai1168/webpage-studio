@@ -25,5 +25,6 @@ Thumbs.db
 demo/
 demo-*/
 index.html
+!engine/assets/workbench/index.html
 about.html
 site.json.tmp

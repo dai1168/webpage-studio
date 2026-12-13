@@ -511,7 +511,7 @@ footer{border-top:1px solid var(--border);padding-block:52px 40px;font-size:.86r
 .blocks[data-layout="grid-2"],.blocks[data-layout="grid-3"]{display:grid}
 .blocks[data-layout="grid-2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
 .blocks[data-layout="grid-3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
-.el{min-width:0;text-align:left}
+.el{min-width:0;text-align:left;position:relative}
 .el[style*="font-family"] *{font-family:inherit}
 .el[style*="font-size"] *{font-size:inherit!important}
 .el[data-align="center"]{text-align:center}
@@ -853,7 +853,21 @@ EL_FONTS = {
 }
 
 
-def _el_typography(it):
+def _el_px(value):
+    try:
+        return int(round(float(value or 0)))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _el_position(it):
+    return (
+        max(-2000, min(2000, _el_px(it.get("x")))),
+        max(-2000, min(2000, _el_px(it.get("y")))),
+    )
+
+
+def _el_style(it):
     css = []
     font = it.get("font")
     if font in EL_FONTS:
@@ -864,6 +878,9 @@ def _el_typography(it):
         fs = 0
     if 10 <= fs <= 96:
         css.append("font-size:%dpx" % fs)
+    x, y = _el_position(it)
+    if x or y:
+        css.append("transform:translate(%dpx,%dpx)" % (x, y))
     return ";".join(css)
 
 
@@ -876,12 +893,13 @@ def r_blocks(p, path, ctx=None):
         inner = _render_element(it, ip, ctx)
         if not inner:
             continue
-        typo = _el_typography(it)
-        items.append('<div class="el" data-kind="%s" data-el="%s" data-span="%s" data-align="%s" data-size="%s"%s%s>%s</div>' % (
+        style = _el_style(it)
+        x, y = _el_position(it)
+        items.append('<div class="el" data-kind="%s" data-el="%s" data-span="%s" data-align="%s" data-size="%s" data-x="%d" data-y="%d"%s%s>%s</div>' % (
             _attr(it.get("kind") or "text"), _attr(ip), _el_span(it),
-            _attr(it.get("align") or "left"), _attr(it.get("size") or "md"),
+            _attr(it.get("align") or "left"), _attr(it.get("size") or "md"), x, y,
             (' data-ratio="%s"' % _attr(it.get("ratio") or "4/3")) if (it.get("kind") == "image") else "",
-            (' style="%s"' % _attr(typo)) if typo else "",
+            (' style="%s"' % _attr(style)) if style else "",
             inner))
     if not items:
         return ""
@@ -1172,14 +1190,20 @@ BRIDGE = r"""
     + '.ws-editing{outline:2px solid #3ee0c4!important;background:rgba(62,224,196,.08)!important}'
     + '[data-field]{cursor:text}[data-field]:hover{background:rgba(124,147,255,.07)}'
     + '[data-el] input,[data-el] select,[data-el] textarea{pointer-events:none;cursor:default}'
-    + '.ws-el-hover{outline:1px dashed rgba(62,224,196,.9)!important;outline-offset:3px}'
-    + '.ws-el-selected{outline:2px solid #3ee0c4!important;outline-offset:3px}';
+    + '.ws-el-hover{outline:1px dashed rgba(62,224,196,.9)!important;outline-offset:3px;cursor:grab!important}'
+    + '.ws-el-selected{outline:2px solid #3ee0c4!important;outline-offset:3px}'
+    + '.ws-el-dragging{outline:2px solid #ff9f0a!important;outline-offset:3px;opacity:.82;z-index:30;user-select:none;cursor:grabbing!important}'
+    + '[data-el]{touch-action:none}'
+    + '[data-el] a,[data-el] img{-webkit-user-drag:none;user-drag:none}';
   document.head.appendChild(style);
 
   function send(msg){ try{ parent.postMessage(Object.assign({source:'ws-preview'},msg),'*'); }catch(e){} }
   function sectionOf(el){ return el && el.closest ? el.closest('[data-section]') : null; }
 
   var hovered = null;
+  var editing = null, before = '';
+  var drag = null;
+
   document.addEventListener('mouseover', function(e){
     var elb = e.target.closest ? e.target.closest('[data-el]') : null;
     var s = elb || sectionOf(e.target);
@@ -1188,6 +1212,68 @@ BRIDGE = r"""
     hovered = s;
     if(s) s.classList.add(elb ? 'ws-el-hover' : 'ws-hover');
   });
+
+  function elPos(el){
+    return {
+      x: parseInt(el.getAttribute('data-x') || '0', 10) || 0,
+      y: parseInt(el.getAttribute('data-y') || '0', 10) || 0
+    };
+  }
+
+  function applyElPos(el, x, y){
+    el.setAttribute('data-x', String(x));
+    el.setAttribute('data-y', String(y));
+    el.style.transform = (x || y) ? ('translate(' + x + 'px,' + y + 'px)') : '';
+  }
+
+  document.addEventListener('pointerdown', function(e){
+    if(e.button !== 0 || editing) return;
+    var elb = e.target.closest ? e.target.closest('[data-el]') : null;
+    if(!elb || e.target.closest('[contenteditable="true"]')) return;
+    var sec = sectionOf(elb);
+    if(!sec) return;
+    var p = elPos(elb);
+    drag = {
+      el: elb,
+      id: sec.getAttribute('data-section'),
+      path: elb.getAttribute('data-el'),
+      x: e.clientX, y: e.clientY,
+      ox: p.x, oy: p.y,
+      moved: false,
+      pointerId: e.pointerId
+    };
+    try { elb.setPointerCapture(e.pointerId); } catch(err) {}
+  });
+
+  document.addEventListener('pointermove', function(e){
+    if(!drag) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if(!drag.moved && Math.sqrt(dx * dx + dy * dy) < 4) return;
+    if(!drag.moved){
+      drag.moved = true;
+      drag.el.classList.add('ws-el-dragging');
+      send({type:'moveStart'});
+      send({type:'selectEl', id:drag.id, path:drag.path});
+    }
+    e.preventDefault();
+    var nx = Math.round(drag.ox + dx), ny = Math.round(drag.oy + dy);
+    applyElPos(drag.el, nx, ny);
+    send({type:'moveEl', id:drag.id, path:drag.path, x:nx, y:ny});
+  });
+
+  function endDrag(e){
+    if(!drag) return;
+    var d = drag;
+    drag = null;
+    try { d.el.releasePointerCapture(d.pointerId); } catch(err) {}
+    d.el.classList.remove('ws-el-dragging');
+    if(d.moved){
+      if(e && e.preventDefault) e.preventDefault();
+      send({type:'moveEnd', id:d.id, path:d.path});
+    }
+  }
+  document.addEventListener('pointerup', endDrag);
+  document.addEventListener('pointercancel', endDrag);
 
   document.addEventListener('click', function(e){
     var a = e.target.closest('a,button');
@@ -1199,7 +1285,6 @@ BRIDGE = r"""
     else if(s) send({type:'select', id:s.getAttribute('data-section')});
   }, true);
 
-  var editing = null, before = '';
   document.addEventListener('dblclick', function(e){
     var el = e.target.closest('[data-field]');
     if(!el || /^(IMG|A|BUTTON|INPUT|TEXTAREA|svg)$/i.test(el.tagName)) return;
