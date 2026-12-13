@@ -83,7 +83,16 @@ def stage_runtime():
 
 
 def alert(title, text):
-    """Tell the user what happened even when no console is visible."""
+    """Tell the user what happened even when no console is visible.
+
+    Only when a console is attached: a modal box in an unattended run would
+    block the installer forever.
+    """
+    try:
+        if sys.stdin is None or not sys.stdin.isatty():
+            return
+    except Exception:
+        return
     try:
         import ctypes
         ctypes.windll.user32.MessageBoxW(None, text, title, 0x00000040)

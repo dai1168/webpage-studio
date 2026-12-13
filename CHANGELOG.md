@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.8
+
+- 安装器的完成提示只在有终端时弹窗；无人值守运行时不再被模态对话框卡住。
+
 ## 2.2.7
 
 - 工作区默认跟着安装位置走（`<安装目录>\workspace`），不再默认写 `%USERPROFILE%\WebpageStudio`；如果旧位置已有项目则继续沿用，也可以用 `--workspace` 或 `WEBPAGE_STUDIO_HOME` 指定。
