@@ -156,6 +156,29 @@ def pick_folder(title):
         return None
 
 
+def launch_app(dest):
+    """Start the installed app right after setup so a double-click ends with a
+    usable window instead of only a 'done' message."""
+    try:
+        py = os.path.join(dest, "python", "pythonw.exe")
+        hub = os.path.join(dest, "hub.py")
+        if not os.path.isfile(py):
+            py = os.path.join(dest, "python", "python.exe")
+        if not (os.path.isfile(py) and os.path.isfile(hub)):
+            return False
+        import subprocess
+        flags = 0x00000008 | 0x00000200 if os.name == "nt" else 0  # DETACHED | NEW_PROCESS_GROUP
+        subprocess.Popen(
+            [py, hub, "--open", "--workspace", os.path.join(dest, "workspace")],
+            cwd=dest, creationflags=flags,
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL, close_fds=True,
+        )
+        return True
+    except Exception:
+        return False
+
+
 def resolve_dest():
     """Choose an install location with a native dialog, never block on stdin."""
     env = os.environ.get("WEBPAGE_STUDIO_DEST")
@@ -251,8 +274,12 @@ if __name__ == "__main__":
         os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "WebpageStudio")
     if code == 0:
         print("target=%s" % target)
+        launched = launch_app(target)
+        print("launched=%s" % launched)
         alert("Webpage Studio",
-              "安装完成。\n\n位置：%s\n\n双击该目录里的 “Start Webpage Studio.cmd” 即可启动。" % target)
+              "安装完成，应用已启动。\n\n位置：%s" % target
+              if launched else
+              "安装完成。\n\n位置：%s\n\n如未出现窗口，请双击该目录里的 “Start Webpage Studio.cmd” 启动。" % target)
     else:
         alert("Webpage Studio",
               "安装没有完成（错误码 %s）。\n\n日志：%s" % (code, log_path))

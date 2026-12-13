@@ -23,6 +23,22 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+# pythonw.exe (the desktop shortcut) has no console, so sys.stdout/sys.stderr
+# are None. Any print() or flush() below would raise AttributeError and kill
+# the process before the server starts, making a double-click appear to do
+# nothing. Point them at a sink so the same code works with or without a
+# console. Keep this near the top, before any code can print.
+if sys.stdout is None:
+    try:
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")
+    except Exception:
+        pass
+if sys.stderr is None:
+    try:
+        sys.stderr = open(os.devnull, "w", encoding="utf-8")
+    except Exception:
+        pass
+
 APP = os.path.dirname(os.path.abspath(__file__))
 ENGINE = os.path.join(APP, "engine")
 SCRIPTS = os.path.join(ENGINE, "scripts")
