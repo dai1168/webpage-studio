@@ -25,7 +25,7 @@ import time
 import urllib.error
 import urllib.request
 
-DEFAULT_REPO = "webpage-studio/webpage-studio"
+DEFAULT_REPO = "dai1168/webpage-studio"
 API_LATEST = "https://api.github.com/repos/%s/releases/latest"
 CACHE_TTL = 6 * 3600
 CACHE_PATH = os.path.join(tempfile.gettempdir(), "webpage-studio-update.json")

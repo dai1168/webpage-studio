@@ -5,7 +5,7 @@
 只需要 Python 3.8+。没有构建系统、没有依赖、没有 Node。
 
 ```bash
-git clone https://github.com/webpage-studio/webpage-studio.git
+git clone https://github.com/dai1168/webpage-studio.git
 cd webpage-studio
 
 python engine/scripts/init_project.py demo --dir /tmp/ws --template landing

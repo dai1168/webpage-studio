@@ -42,7 +42,7 @@ site.json  ──render──▶  index.html / about.html / …
 需要 Python 3.8+，不需要 Node、不需要 npm、不需要联网。
 
 ```bash
-git clone https://github.com/webpage-studio/webpage-studio.git
+git clone https://github.com/dai1168/webpage-studio.git
 cd webpage-studio
 
 # 1. 装成一个项目
