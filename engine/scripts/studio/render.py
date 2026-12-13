@@ -512,6 +512,8 @@ footer{border-top:1px solid var(--border);padding-block:52px 40px;font-size:.86r
 .blocks[data-layout="grid-2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
 .blocks[data-layout="grid-3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
 .el{min-width:0;text-align:left}
+.el[style*="font-family"] *{font-family:inherit}
+.el[style*="font-size"] *{font-size:inherit!important}
 .el[data-align="center"]{text-align:center}
 .el[data-align="right"]{text-align:right}
 .el[data-span="full"]{grid-column:1/-1}
@@ -844,6 +846,27 @@ def _render_element(it, path, ctx=None):
     return ""
 
 
+EL_FONTS = {
+    "system": '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif',
+    "serif": 'Georgia,"Songti SC","Noto Serif SC",serif',
+    "mono": 'ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace',
+}
+
+
+def _el_typography(it):
+    css = []
+    font = it.get("font")
+    if font in EL_FONTS:
+        css.append("font-family:" + EL_FONTS[font])
+    try:
+        fs = int(it.get("fontSize") or 0)
+    except (TypeError, ValueError):
+        fs = 0
+    if 10 <= fs <= 96:
+        css.append("font-size:%dpx" % fs)
+    return ";".join(css)
+
+
 def r_blocks(p, path, ctx=None):
     layout = p.get("layout") or "stack"
     gap = max(0, min(64, int(p.get("gap") if p.get("gap") is not None else 16)))
@@ -853,10 +876,12 @@ def r_blocks(p, path, ctx=None):
         inner = _render_element(it, ip, ctx)
         if not inner:
             continue
-        items.append('<div class="el" data-kind="%s" data-el="%s" data-span="%s" data-align="%s" data-size="%s"%s>%s</div>' % (
+        typo = _el_typography(it)
+        items.append('<div class="el" data-kind="%s" data-el="%s" data-span="%s" data-align="%s" data-size="%s"%s%s>%s</div>' % (
             _attr(it.get("kind") or "text"), _attr(ip), _el_span(it),
             _attr(it.get("align") or "left"), _attr(it.get("size") or "md"),
             (' data-ratio="%s"' % _attr(it.get("ratio") or "4/3")) if (it.get("kind") == "image") else "",
+            (' style="%s"' % _attr(typo)) if typo else "",
             inner))
     if not items:
         return ""

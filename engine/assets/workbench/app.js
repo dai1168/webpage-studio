@@ -445,7 +445,7 @@ function listItem(f, path, i, item, total) {
   const vmeta = variants ? (variants[kind] || {}) : null;
   const label = variants ? (vmeta.label || kind) : (f.itemLabel || '一项');
 
-  let head = '<div class="list-item-head"><b>' + esc(label) + ' ' + (i + 1) + '</b>';
+  let head = '<div class="list-item-head" draggable="true" title="拖动排序"><span class="drag-grip">⋮⋮</span><b>' + esc(label) + ' ' + (i + 1) + '</b>';
   if (variants) {
     head += '<select class="var-select" data-variant>' + Object.keys(variants).map((k) =>
       '<option value="' + k + '"' + (k === kind ? ' selected' : '') + '>' +
@@ -663,7 +663,7 @@ function loadFrame() {
 
 /* ------------------------------------------------------------- mutations */
 
-function selectSection(id, scroll, flashPane) {
+function selectSection(id, scroll = false, flashPane) {
   state.selectedId = id;
   renderList();
   renderInspector();
@@ -796,6 +796,43 @@ function bind() {
     } else {
       window.location.href = '/';
     }
+  });
+
+  let dragItem = null;
+  contentPane.addEventListener('dragstart', (e) => {
+    const grip = e.target.closest('.list-item-head[draggable]');
+    if (!grip) return;
+    dragItem = grip.closest('.list-item');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', dragItem.dataset.index);
+    dragItem.classList.add('dragging');
+  });
+  contentPane.addEventListener('dragover', (e) => {
+    if (!dragItem) return;
+    const target = e.target.closest('.list-item');
+    if (target && target !== dragItem) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }
+  });
+  contentPane.addEventListener('drop', (e) => {
+    if (!dragItem) return;
+    const target = e.target.closest('.list-item');
+    e.preventDefault();
+    const from = Number(dragItem.dataset.index);
+    const to = Number(target && target.dataset.index);
+    dragItem.classList.remove('dragging');
+    dragItem = null;
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from === to || !target) return;
+    const m = /^pages\.(\d+)\.sections\.(\d+)\.props\.items$/.exec(target.dataset.listPath || '');
+    if (!m) return;
+    const arr = ((state.site.pages[+m[1]].sections[+m[2]].props || {}).items) || [];
+    if (from < 0 || to < 0 || from >= arr.length || to >= arr.length) return;
+    pushHistory();
+    arr.splice(to, 0, arr.splice(from, 1)[0]);
+    renderInspector();
+    scheduleSave(true);
+    toast('元素顺序已更新');
+  });
+  contentPane.addEventListener('dragend', () => {
+    if (dragItem) { dragItem.classList.remove('dragging'); dragItem = null; }
   });
 
   // section list

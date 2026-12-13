@@ -156,6 +156,10 @@ ACTION_FIELDS = [
 # --------------------------------------------------------------------------
 
 SPAN_FIELD = f("span", "宽度", "select", options=["auto", "1", "2", "full"])
+TYPE_FIELDS = [
+    f("font", "字体", "select", options=["inherit", "system", "serif", "mono"]),
+    f("fontSize", "字号 px", "number", min=10, max=96),
+]
 
 
 def _el(label, icon, description, fields, defaults):
@@ -163,8 +167,8 @@ def _el(label, icon, description, fields, defaults):
         "label": label,
         "icon": icon,
         "description": description,
-        "fields": fields + [SPAN_FIELD],
-        "defaults": dict(defaults, span="auto"),
+        "fields": fields + TYPE_FIELDS + [SPAN_FIELD],
+        "defaults": dict(defaults, span="auto", font="inherit", fontSize=0),
     }
 
 

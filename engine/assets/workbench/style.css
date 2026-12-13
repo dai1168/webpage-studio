@@ -831,6 +831,9 @@ b { font-weight: 600; }
   text-transform: uppercase;
 }
 .list-item-head b { flex: 1; font-weight: 500; color: var(--ui-ink); letter-spacing: 0; text-transform: none; font-size: 11.5px; }
+.drag-grip { cursor: grab; opacity: .45; font-size: 13px; letter-spacing: -3px; padding-right: 5px; }
+.drag-grip:active { cursor: grabbing; }
+.list-item.dragging { opacity: .45; }
 .list-item-head button {
   width: 19px; height: 19px;
   display: grid; place-items: center;
