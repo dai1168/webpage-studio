@@ -35,6 +35,20 @@ def default_dest():
     return os.path.join(os.path.expanduser("~"), ".local", "share", "webpage-studio")
 
 
+def default_workspace(dest):
+    """Keep an existing project folder if there is one, otherwise stay next to the app."""
+    env = os.environ.get("WEBPAGE_STUDIO_HOME")
+    if env:
+        return os.path.abspath(os.path.expanduser(env))
+    legacy = os.path.join(os.path.expanduser("~"), "WebpageStudio")
+    try:
+        if os.path.isdir(legacy) and os.listdir(legacy):
+            return legacy
+    except OSError:
+        pass
+    return os.path.join(dest, "workspace")
+
+
 def shortcut_script(target, args, workdir, icon):
     ps = r"""
 $ErrorActionPreference = 'Stop'
@@ -243,7 +257,7 @@ def merge_copy(src, dest):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dest", default=default_dest())
-    ap.add_argument("--workspace", default=os.path.join(os.path.expanduser("~"), "WebpageStudio"))
+    ap.add_argument("--workspace", default=None, help="project folder (defaults next to the app)")
     ap.add_argument("--yes", action="store_true", help="non-interactive")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--check-update", action="store_true", help="only check GitHub for a newer release")
@@ -257,7 +271,8 @@ def main():
     if args.upgrade:
         return upgrade('desktop', args.repo, os.path.abspath(os.path.expanduser(args.dest)))
     dest = os.path.abspath(os.path.expanduser(args.dest))
-    workspace = os.path.abspath(os.path.expanduser(args.workspace))
+    workspace = os.path.abspath(os.path.expanduser(
+        args.workspace or default_workspace(dest)))
 
     if not args.yes and sys.stdin is not None and sys.stdin.isatty():
         print("")

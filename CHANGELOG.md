@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.7
+
+- 工作区默认跟着安装位置走（`<安装目录>\workspace`），不再默认写 `%USERPROFILE%\WebpageStudio`；如果旧位置已有项目则继续沿用，也可以用 `--workspace` 或 `WEBPAGE_STUDIO_HOME` 指定。
+
 ## 2.2.6
 
 - **独立窗口**：hub 用 Chromium 的 `--app` 模式打开界面，无标签页、无地址栏，配独立 profile（`<workspace>/.app-profile`）。找 Edge → Chrome → 默认浏览器依次降级；`--browser` 可强制回浏览器标签页。「打开工作台」也走同一套，不再弹新标签。
