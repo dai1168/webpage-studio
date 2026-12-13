@@ -789,6 +789,15 @@ function syncInspector(path, value) {
 /* ----------------------------------------------------------------- events */
 
 function bind() {
+  const brand = $('#brandHome');
+  if (brand) brand.addEventListener('click', () => {
+    if (window.parent !== window) {
+      window.parent.postMessage({ type: 'webpage-studio-home' }, '*');
+    } else {
+      window.location.href = '/';
+    }
+  });
+
   // section list
   sectionList.addEventListener('click', (e) => {
     const li = e.target.closest('.sec-item');

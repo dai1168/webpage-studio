@@ -234,6 +234,10 @@ h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 .tpl button{width:100%;padding:7px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-size:12px;cursor:pointer}
 .new{padding:6px 13px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;font-size:12px;cursor:pointer}
 .new:hover{filter:brightness(1.06)}
+.studio-wrap{position:fixed;inset:0;background:var(--bg);z-index:50}
+.studio-wrap[hidden]{display:none}
+.studio-wrap iframe{width:100%;height:100%;border:0;display:block;background:#fff}
+body.in-studio{overflow:hidden}
 dialog .lab{display:grid;gap:6px;font-size:12px;color:var(--muted)}
 dialog select,dialog .hint{font-size:12px}
 dialog select{padding:8px 10px;border:1px solid var(--line);border-radius:7px;font:inherit;background:#fff}
@@ -277,6 +281,7 @@ dialog button.primary{background:var(--accent);color:#fff;border-color:var(--acc
     <div class="row"><button id="copy">复制 MCP 配置</button><button id="refresh">刷新项目</button></div>
   </div>
 </main>
+<div class="studio-wrap" id="studioWrap" hidden><iframe id="studioFrame" title="工作台"></iframe></div>
 <dialog id="dlg"><form method="dialog"><b>新建项目</b>
   <label class="lab">模板<select id="ptpl"></select></label>
   <input id="pname" placeholder="项目名称（目录名，留空用日期）">
@@ -353,8 +358,7 @@ function bind() {
       const r = await fetch('/api/open', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ name: b.dataset.open }) });
       const d = await r.json();
       if (!d.ok) throw new Error(d.error);
-      await fetch('/api/window', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ url: d.url }) });
-      toast('工作台已在独立窗口打开');
+      openStudio(d.url);
     } catch (e) { toast(e.message); }
     b.disabled = false;
   }));
@@ -367,6 +371,27 @@ function bind() {
     fetch('/api/reveal', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ name: b.dataset.dir }) });
   }));
 }
+function openStudio(url) {
+  const frame = $('#studioFrame');
+  frame.src = url;
+  $('#studioWrap').hidden = false;
+  document.body.classList.add('in-studio');
+}
+function closeStudio() {
+  const wrap = $('#studioWrap');
+  if (wrap.hidden) return;
+  wrap.hidden = true;
+  $('#studioFrame').src = 'about:blank';
+  document.body.classList.remove('in-studio');
+  load();
+}
+window.addEventListener('message', (e) => {
+  if (e && e.data && e.data.type === 'webpage-studio-home') closeStudio();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeStudio();
+});
+
 function openDialog(tpl) {
   tplKey = tpl || 'blank';
   const sel = $('#ptpl');
@@ -420,6 +445,12 @@ $('#copy').addEventListener('click', () => {
 });
 $('#refresh').addEventListener('click', load);
 load();
+const deepProject = new URLSearchParams(location.search).get('project');
+if (deepProject) {
+  fetch('/api/open', { method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ name: deepProject }) })
+    .then((r) => r.json()).then((d) => { if (d.ok) openStudio(d.url); });
+}
 </script></body></html>"""
 
 

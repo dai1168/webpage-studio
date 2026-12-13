@@ -59,7 +59,8 @@ b { font-weight: 600; }
   z-index: 5;
 }
 
-.brand { display: flex; align-items: center; gap: 10px; min-width: 210px; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 210px; border: 0; background: none; color: inherit; font: inherit; text-align: left; padding: 0; cursor: pointer; }
+.brand:hover { opacity: .78; }
 .mark {
   width: 30px; height: 30px;
   display: grid; place-items: center;
