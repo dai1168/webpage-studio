@@ -40,6 +40,8 @@ TEMPLATES = [
 RUNNING = {}
 UPDATE = {"result": None, "at": 0}
 APP_PROFILE = None  # set from --workspace in main()
+REPO_URL = "https://github.com/dai1168/webpage-studio"
+SERVER = None
 
 
 def browser_exe():
@@ -223,6 +225,10 @@ header{display:flex;align-items:center;gap:12px;padding:16px 28px;background:var
 .ver{font-size:10.5px;padding:2px 7px;border-radius:99px;background:#ececf3;color:var(--muted)}
 .upd{padding:5px 11px;border:1px solid var(--line);background:#fff;border-radius:7px;font-size:11.5px;cursor:pointer}
 .upd.on{border-color:var(--accent);color:var(--accent);background:#eef0ff}
+.gh{font-size:11.5px;color:var(--muted);text-decoration:none;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:#fff}
+.gh:hover{color:var(--accent);border-color:var(--accent)}
+.uninst{padding:5px 11px;border:1px solid var(--line);background:#fff;border-radius:7px;font-size:11.5px;color:var(--muted);cursor:pointer}
+.uninst:hover{border-color:#d06a6a;color:#b23c3c}
 .logo{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:#fff;background:linear-gradient(150deg,#5b6cff,#8f5bff 60%,#ff7ac2)}
 h1{font-size:16px;margin:0;letter-spacing:-.01em}header small{color:var(--muted);margin-left:auto;font-size:11px}
 main{max-width:1120px;margin:0 auto;padding:28px}
@@ -268,6 +274,8 @@ dialog button.primary{background:var(--accent);color:#fff;border-color:var(--acc
   <small id="ws"></small>
   <button class="new" id="new">＋ 新建项目</button>
   <button class="upd" id="upd">检查更新</button>
+  <a class="gh" id="gh" href="https://github.com/dai1168/webpage-studio" target="_blank" rel="noopener" title="查看源码与发布页">GitHub ↗</a>
+  <button class="uninst" id="uninst" title="卸载 Webpage Studio">卸载</button>
 </header>
 <main>
   <h2>从模板新建</h2>
@@ -440,6 +448,19 @@ $('#ok').addEventListener('click', async () => {
 });
 $('#pname').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#ok').click(); } });
 $('#upd').addEventListener('click', () => checkUpdate(true));
+$('#uninst').addEventListener('click', async () => {
+  if (!confirm('卸载 Webpage Studio？\n\n程序文件、桌面和开始菜单快捷方式都会被移除。')) return;
+  const removeProjects = confirm('是否连项目目录一起删除？\n\n确定 = 删除所有项目（不可恢复）\n取消 = 保留项目（推荐）');
+  try {
+    const r = await fetch('/api/uninstall', { method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ removeProjects: !!removeProjects }) });
+    const d = await r.json();
+    if (!d.ok) { toast(d.error || '卸载失败'); return; }
+    toast('卸载已启动，窗口即将关闭');
+    setTimeout(() => window.close(), 1800);
+  } catch (e) { toast('卸载失败：' + e.message); }
+});
 $('#copy').addEventListener('click', () => {
   navigator.clipboard.writeText($('#mcp').value).then(() => toast('已复制'), () => toast('复制失败，请手动选择'));
 });
@@ -517,6 +538,16 @@ class Handler(BaseHTTPRequestHandler):
                 url = data.get("url") or open_project(data.get("name"))
                 app = open_app_window(url)
                 return self._json({"ok": True, "url": url, "appWindow": app})
+            if path == "/api/uninstall":
+                cmd = [sys.executable, os.path.join(APP, "uninstall.py"),
+                       "--dest", APP, "--workspace", WORKSPACE, "--yes", "--from-hub"]
+                if data.get("removeProjects"):
+                    cmd.append("--remove-projects")
+                subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                 creationflags=0x00000008 if os.name == "nt" else 0)
+                if SERVER is not None:
+                    threading.Timer(1.2, SERVER.shutdown).start()
+                return self._json({"ok": True})
             if path == "/api/delete":
                 dest = move_to_trash(data.get("name"))
                 return self._json({"ok": True, "path": dest})
@@ -541,7 +572,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    global WORKSPACE, APP_PROFILE
+    global WORKSPACE, APP_PROFILE, SERVER
     ap = argparse.ArgumentParser()
     ap.add_argument("--workspace", default=WORKSPACE)
     ap.add_argument("--port", type=int, default=5273)
@@ -552,7 +583,7 @@ def main():
     APP_PROFILE = os.path.join(WORKSPACE, ".app-profile")
     os.makedirs(WORKSPACE, exist_ok=True)
 
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    SERVER = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     url = "http://127.0.0.1:%d/" % args.port
     print("Webpage Studio")
     print("  workspace: %s" % WORKSPACE)
@@ -566,7 +597,7 @@ def main():
         else:
             threading.Timer(0.8, lambda: open_app_window(url)).start()
     try:
-        server.serve_forever()
+        SERVER.serve_forever()
     except KeyboardInterrupt:
         pass
 

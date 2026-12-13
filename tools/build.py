@@ -76,8 +76,10 @@ def build_skill():
 def build_desktop():
     pkg = os.path.join(STAGE, "webpage-studio-desktop")
     os.makedirs(pkg)
-    for name in ("hub.py", "install.py"):
-        shutil.copy(os.path.join(ROOT, "desktop", name), pkg)
+    for name in ("hub.py", "install.py", "uninstall.py"):
+        src = os.path.join(ROOT, "desktop", name)
+        if os.path.isfile(src):
+            shutil.copy(src, pkg)
     shutil.copy(os.path.join(ROOT, "plugin", "mcp_server.py"), pkg)
     shutil.copy(os.path.join(ENGINE, "LICENSE"), pkg)
     copy_engine(pkg)
