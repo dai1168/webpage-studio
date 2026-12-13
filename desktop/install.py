@@ -45,9 +45,14 @@ def write_launchers(dest, workspace):
 
 def _updater():
     """Import the engine's update checker without requiring it for normal installs."""
-    scripts = os.path.join(os.path.dirname(os.path.abspath(__file__)), "engine", "scripts")
-    if scripts not in sys.path:
-        sys.path.insert(0, scripts)
+    here = os.path.dirname(os.path.abspath(__file__))
+    # installed layout: <dest>/engine/scripts ; source checkout: <repo>/engine/scripts
+    for scripts in (os.path.join(here, "engine", "scripts"),
+                    os.path.join(os.path.dirname(here), "engine", "scripts")):
+        if os.path.isfile(os.path.join(scripts, "update_check.py")):
+            if scripts not in sys.path:
+                sys.path.insert(0, scripts)
+            break
     import update_check  # noqa: E402
     return update_check
 
@@ -57,6 +62,7 @@ def check_for_update(repo=None):
         updater = _updater()
         result = updater.check(repo=repo, force=True)
     except Exception as exc:
+        print("update check failed: %s" % exc)
         return {"ok": False, "error": str(exc), "hasUpdate": False}
     print(updater.summary(result))
     if result.get("ok") and result.get("hasUpdate"):

@@ -34,9 +34,14 @@ def entry(dest):
 
 def _updater():
     """Import the engine's update checker without requiring it for normal installs."""
-    scripts = os.path.join(os.path.dirname(os.path.abspath(__file__)), "engine", "scripts")
-    if scripts not in sys.path:
-        sys.path.insert(0, scripts)
+    here = os.path.dirname(os.path.abspath(__file__))
+    # installed layout: <dest>/engine/scripts ; source checkout: <repo>/engine/scripts
+    for scripts in (os.path.join(here, "engine", "scripts"),
+                    os.path.join(os.path.dirname(here), "engine", "scripts")):
+        if os.path.isfile(os.path.join(scripts, "update_check.py")):
+            if scripts not in sys.path:
+                sys.path.insert(0, scripts)
+            break
     import update_check  # noqa: E402
     return update_check
 

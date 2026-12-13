@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.1
+
+- **更新通道指向真实仓库**：`DEFAULT_REPO` 由占位值改为 `dai1168/webpage-studio`；`manifest.json` 版本与 homepage 修正（原先仍写 2.1.0、指向他人的仓库）。
+- 修复：`install.py --check-update` 在源码检出（`repo/desktop`）下运行时会因找不到 `engine/scripts` 而静默退出，且异常被吞掉没有任何提示。现在会同时探测安装布局与源码布局，并把失败原因打印出来。
+- 桌面版与插件版安装脚本的 `--check-update` / `--upgrade` 均已在真实 Release 上验证通过。
+
 ## 2.2.0
 
 - **苹果风改为提示词**：删除 `assets/templates/apple`，`init_project.py`、桌面版与插件版的模板列表都不再出现 Apple。新增 `references/apple-prompt.md`（可直接执行的设计提示词），`SKILL.md` 明确「用户要苹果风时读这份提示词现场生成」，不再展示模板卡片。
