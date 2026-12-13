@@ -51,11 +51,22 @@ def check_for_update(repo=None):
         updater = _updater()
         result = updater.check(repo=repo, force=True)
     except Exception as exc:
+        print("update check failed: %s" % exc)
         return {"ok": False, "error": str(exc), "hasUpdate": False}
     print(updater.summary(result))
     if result.get("ok") and result.get("hasUpdate"):
         print("  release: %s" % result.get("url"))
     return result
+
+
+def installed_version(dest):
+    """Version already present in the target directory (None if not installed)."""
+    for rel in (("engine", "VERSION"), ("VERSION",)):
+        path = os.path.join(dest, *rel)
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8") as fh:
+                return fh.read().strip()
+    return None
 
 
 def upgrade(kind, repo=None, dest=None):
@@ -69,9 +80,18 @@ def upgrade(kind, repo=None, dest=None):
     if not result.get("ok"):
         print("update check failed: %s" % result.get("error"))
         return 1
-    if not result.get("hasUpdate"):
-        print("already up to date (%s)" % result.get("current"))
+    # Compare against what is installed in the target dir, not against the
+    # version of the script that happens to be running (they differ when
+    # --dest points at another install).
+    latest = result.get("latest")
+    present = installed_version(dest) if dest else result.get("current")
+    if present and latest and present == latest:
+        print("already up to date (%s)" % present)
         return 0
+    if present:
+        print("upgrading %s -> %s" % (present, latest))
+    else:
+        print("installing %s into %s" % (latest, dest or "the default location"))
     asset = updater.pick_asset(result, kind)
     if not asset:
         print("release v%s has no %s asset; open %s" % (result.get("latest"), kind, result.get("url")))

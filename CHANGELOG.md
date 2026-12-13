@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.2
+
+- 修复：`install.py --upgrade --dest DIR` 用运行脚本自身的版本判断是否需要升级，导致指向另一个安装目录时误报「已是最新」。现在读取目标目录里的 `engine/VERSION` 做比较，并打印 `2.2.0 -> 2.2.2` 这样的升级路径。
+- 已用真实 Release 走通：`app2`（2.2.0）→ 下载 v2.2.1 → 重新安装 → 版本与 `DEFAULT_REPO` 均正确。
+
 ## 2.2.1
 
 - **更新通道指向真实仓库**：`DEFAULT_REPO` 由占位值改为 `dai1168/webpage-studio`；`manifest.json` 版本与 homepage 修正（原先仍写 2.1.0、指向他人的仓库）。
