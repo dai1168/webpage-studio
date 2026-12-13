@@ -97,6 +97,27 @@ def upgrade(kind, repo=None, dest=None):
     return subprocess.call(cmd)
 
 
+def merge_copy(src, dest):
+    """Copy src over dest without deleting anything.
+
+    Reinstall and self-upgrade must never remove a directory: on Windows a
+    running hub keeps the folder busy, and destructive removals may be blocked
+    by endpoint security. Overwriting file by file is enough because the
+    packages only ever add or replace files with the same names.
+    """
+    os.makedirs(dest, exist_ok=True)
+    skip = ("__pycache__", ".git")
+    for root, dirs, files in os.walk(src):
+        dirs[:] = [d for d in dirs if d not in skip]
+        rel = os.path.relpath(root, src)
+        target_dir = dest if rel == "." else os.path.join(dest, rel)
+        os.makedirs(target_dir, exist_ok=True)
+        for name in files:
+            if name.endswith(".pyc"):
+                continue
+            shutil.copy2(os.path.join(root, name), os.path.join(target_dir, name))
+    return dest
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dest", default=default_dest())
@@ -109,23 +130,14 @@ def main():
     args = ap.parse_args()
 
     if args.check_update:
-        return check_for_update(args.repo)
+        return 0 if check_for_update(args.repo).get('ok') else 1
     if args.upgrade:
         return upgrade('plugin', args.repo, os.path.abspath(os.path.expanduser(args.dest)))
     dest = os.path.abspath(os.path.expanduser(args.dest))
     if os.path.exists(dest) and not args.force:
         print("already installed: %s" % dest)
     else:
-        if os.path.exists(dest):
-            backup = dest + ".old-%d" % int(__import__("time").time())
-            shutil.move(dest, backup)
-            print("previous install moved to %s" % backup)
-        tmp = tempfile.mkdtemp()
-        payload = os.path.join(tmp, NAME)
-        shutil.copytree(SRC, payload, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".git"))
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
-        shutil.move(payload, dest)
-        shutil.rmtree(tmp, ignore_errors=True)
+        merge_copy(SRC, dest)
         print("installed: %s" % dest)
 
     cfg = {"mcpServers": {NAME: entry(dest)}}
@@ -150,4 +162,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

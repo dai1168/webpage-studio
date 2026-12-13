@@ -108,6 +108,27 @@ def upgrade(kind, repo=None, dest=None):
     return subprocess.call(cmd)
 
 
+def merge_copy(src, dest):
+    """Copy src over dest without deleting anything.
+
+    Reinstall and self-upgrade must never remove a directory: on Windows a
+    running hub keeps the folder busy, and destructive removals may be blocked
+    by endpoint security. Overwriting file by file is enough because the
+    packages only ever add or replace files with the same names.
+    """
+    os.makedirs(dest, exist_ok=True)
+    skip = ("__pycache__", ".git")
+    for root, dirs, files in os.walk(src):
+        dirs[:] = [d for d in dirs if d not in skip]
+        rel = os.path.relpath(root, src)
+        target_dir = dest if rel == "." else os.path.join(dest, rel)
+        os.makedirs(target_dir, exist_ok=True)
+        for name in files:
+            if name.endswith(".pyc"):
+                continue
+            shutil.copy2(os.path.join(root, name), os.path.join(target_dir, name))
+    return dest
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dest", default=default_dest())
@@ -120,7 +141,7 @@ def main():
     args = ap.parse_args()
 
     if args.check_update:
-        return check_for_update(args.repo)
+        return 0 if check_for_update(args.repo).get('ok') else 1
     if args.upgrade:
         return upgrade('desktop', args.repo, os.path.abspath(os.path.expanduser(args.dest)))
     dest = os.path.abspath(os.path.expanduser(args.dest))
@@ -128,18 +149,7 @@ def main():
     if os.path.exists(dest) and not args.force:
         print("already installed at %s (use --force to reinstall)" % dest)
     else:
-        if os.path.exists(dest):
-            stash = dest + ".old-%d" % int(__import__("time").time())
-            shutil.move(dest, stash)
-            print("moved previous install to %s" % stash)
-        tmp = tempfile.mkdtemp()
-        target = os.path.join(tmp, NAME)
-        shutil.copytree(APP, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".git"))
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
-        try:
-            shutil.move(target, dest)
-        finally:
-            shutil.rmtree(tmp, ignore_errors=True)
+        merge_copy(APP, dest)
         print("installed: %s" % dest)
 
     os.makedirs(workspace, exist_ok=True)
@@ -151,4 +161,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
