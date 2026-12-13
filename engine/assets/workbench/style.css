@@ -515,7 +515,7 @@ b { font-weight: 600; }
   position: relative;
   height: 36px;
   align-items: flex-end;
-  justify-content: space-between;
+  justify-content: flex-start;
   padding: 0 8px 7px;
 }
 .app.preview .device-shell[data-kind="laptop"] .dev-time,
@@ -523,13 +523,16 @@ b { font-weight: 600; }
 .app.preview .device-shell[data-kind="laptop"] .dev-island {
   display: block;
   position: absolute;
-  top: 0;
+  /* sits in the screen, not in the title bar: the bar is 36px tall */
+  top: 36px;
   left: 50%;
   transform: translateX(-50%);
-  width: 118px;
-  height: 14px;
-  border-radius: 0 0 9px 9px;
+  width: 132px;
+  height: 16px;
+  border-radius: 0 0 10px 10px;
   background: #000;
+  z-index: 4;
+  pointer-events: none;
 }
 .app.preview .device-shell[data-kind="laptop"] .dev-dots {
   display: flex;
@@ -541,9 +544,12 @@ b { font-weight: 600; }
 .dev-dots i:nth-child(3) { background: #28c840; }
 .app.preview .device-shell[data-kind="laptop"] .dev-url {
   display: block;
-  min-width: 220px;
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 200px;
   max-width: 46%;
-  margin-inline: 18px;
   padding: 2px 12px;
   border-radius: 7px;
   background: rgba(255, 255, 255, .1);
@@ -559,7 +565,12 @@ b { font-weight: 600; }
 .app.preview .device-shell[data-kind="laptop"] .dev-base {
   display: block;
   position: relative;
-  margin: 0 -4.2%;
+  left: 50%;
+  /* constant overhang: a percentage here widened the shell box and the stage
+     then cropped it on wide viewports */
+  transform: translateX(-50%);
+  width: calc(100% + 44px);
+  margin: 0;
   height: 26px;
   border-radius: 0 0 15px 15px;
   background: linear-gradient(180deg, #e2e2e7 0%, #c6c6ce 34%, #adadb6 64%, #8b8b93 100%);
@@ -575,6 +586,66 @@ b { font-weight: 600; }
   border-radius: 0 0 10px 10px;
   background: linear-gradient(180deg, #b3b3bb, #9a9aa2);
   box-shadow: inset 0 2px 3px rgba(0, 0, 0, .3);
+}
+
+/* --- desktop monitor --------------------------------------------------- */
+.app.preview .device-shell[data-kind="desktop"] .dev-frame {
+  padding: 12px 12px 10px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #2b2b30 0%, #17171b 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, .10),
+    0 28px 60px -32px rgba(8, 10, 24, .55);
+}
+.app.preview .device-shell[data-kind="desktop"] .dev-bar {
+  display: flex;
+  position: relative;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.app.preview .device-shell[data-kind="desktop"] .dev-dots,
+.app.preview .device-shell[data-kind="desktop"] .dev-time,
+.app.preview .device-shell[data-kind="desktop"] .dev-icons,
+.app.preview .device-shell[data-kind="desktop"] .dev-url { display: none; }
+.app.preview .device-shell[data-kind="desktop"] .dev-island {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #0a0a0c;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22);
+}
+.app.preview .device-shell[data-kind="desktop"] .dev-screen {
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .6);
+}
+.app.preview .device-shell[data-kind="desktop"] .dev-base {
+  display: block;
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 240px;
+  height: 10px;
+  margin: 0;
+  border-radius: 0 0 8px 8px;
+  background: linear-gradient(180deg, #d2d2d9 0%, #a6a6af 60%, #8d8d96 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .65), 0 14px 22px -14px rgba(20, 22, 40, .5);
+}
+.app.preview .device-shell[data-kind="desktop"] .dev-base span { display: none; }
+.app.preview .device-shell[data-kind="desktop"] .dev-base::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  width: 74px;
+  height: 34px;
+  background: linear-gradient(180deg, #9a9aa3 0%, #b9b9c2 100%);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12);
+  border-radius: 3px 3px 0 0;
+  clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%);
 }
 
 .resize-handle {
@@ -593,6 +664,17 @@ b { font-weight: 600; }
   z-index: 5;
 }
 .app.preview .resize-handle { display: block; }
+.app.preview .resize-handle {
+  right: 5px;
+  bottom: 5px;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: rgba(120, 130, 150, .32);
+  box-shadow: none;
+  opacity: .6;
+}
+.app.preview .resize-handle:hover { opacity: 1; background: rgba(120, 130, 150, .55); }
 .vp-scale {
   font-family: var(--ui-mono);
   font-size: 10.5px;

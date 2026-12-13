@@ -144,6 +144,15 @@ async function init() {
     renderPageBar();
     renderAll();
     bind();
+    const qp = new URLSearchParams(location.search);
+    if (qp.get('mode') === 'preview') {
+      state.vpKind = qp.get('device') || null;
+      if (qp.get('w')) state.vp = {
+        w: clamp(Number(qp.get('w')) || state.vp.w, 320, 2400),
+        h: clamp(Number(qp.get('h')) || state.vp.h, 320, 3000),
+      };
+      await setMode('preview');
+    }
     setStatus('已连接');
   } catch (e) {
     setStatus('无法载入项目', 'err');
@@ -1109,6 +1118,7 @@ function bind() {
     const p = e.target.closest('[data-vp]');
     if (p) {
       state.vp = { w: Number(p.dataset.vp), h: Number(p.dataset.vph) };
+      state.vpKind = p.dataset.kind || null;
       applyViewport();
     }
     if (e.target.closest('#vpFit')) fitViewport();
@@ -1119,6 +1129,7 @@ function bind() {
       const w = Number($('#vpW').value) || state.vp.w;
       const h = Number($('#vpH').value) || state.vp.h;
       state.vp = { w: clamp(w, 320, 2400), h: clamp(h, 320, 3000) };
+      state.vpKind = null;  // typed sizes fall back to the width rule
       applyViewport();
     });
   });
@@ -1220,14 +1231,16 @@ async function setMode(mode) {
   }
 }
 
-function frameKind(w) {
+function frameKind(w, hint) {
+  if (hint) return hint;
   if (w <= 480) return 'phone';
   if (w <= 1120) return 'tablet';
-  return 'laptop';
+  if (w <= 1600) return 'laptop';
+  return 'desktop';
 }
 
 function applyViewport() {
-  const kind = frameKind(state.vp.w);
+  const kind = frameKind(state.vp.w, state.vpKind);
   state.frameKind = kind;
   deviceShell.dataset.kind = kind;
   devScreen.style.width = state.vp.w + 'px';
