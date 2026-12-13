@@ -48,7 +48,9 @@ import subprocess
 import sys
 import zipfile
 
-HERE = os.path.dirname(os.path.abspath(sys.argv[0]))
+HERE = os.path.dirname(os.path.abspath(sys.executable))
+if not os.path.isfile(os.path.join(HERE, "setup.py")):
+    HERE = os.path.dirname(os.path.abspath(sys.argv[0]))
 APP = os.path.join(HERE, "app")
 
 
@@ -77,6 +79,15 @@ def stage_runtime():
         if low.startswith("python") or low.endswith((".pyd", ".dll", ".zip", "._pth")):
             shutil.copy2(os.path.join(HERE, name), os.path.join(dst, name))
     return dst
+
+
+def alert(title, text):
+    """Tell the user what happened even when no console is visible."""
+    try:
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(None, text, title, 0x00000040)
+    except Exception:
+        pass
 
 
 def main():
@@ -140,11 +151,24 @@ if __name__ == "__main__":
                 pass
             self.buffer.flush()
     sys.stdout = _Tee(sys.stdout)
+    print("cwd=%s" % os.getcwd())
+    print("argv=%r" % (sys.argv,))
+    print("executable=%s" % sys.executable)
+    print("here=%s" % HERE)
     try:
         code = main()
     except Exception as exc:
         print("  Unexpected error: %s" % exc)
         code = 1
+    target = os.environ.get("WEBPAGE_STUDIO_DEST") or os.path.join(
+        os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "WebpageStudio")
+    if code == 0:
+        print("target=%s" % target)
+        alert("Webpage Studio",
+              "安装完成。\n\n位置：%s\n\n双击该目录里的 “Start Webpage Studio.cmd” 即可启动。" % target)
+    else:
+        alert("Webpage Studio",
+              "安装没有完成（错误码 %s）。\n\n日志：%s" % (code, log_path))
     sys.stdout.buffer.close()
     # Only wait for a key when a real console is attached; the installer must
     # also finish unattended (tests, remote sessions).
@@ -191,7 +215,7 @@ def stage_payload(stage, python_dir, desktop_pkg):
         if os.path.isfile(src):
             shutil.copy2(src, os.path.join(stage, name))
 
-    with open(os.path.join(stage, "setup.py"), "w", encoding="ascii", newline="") as fh:
+    with open(os.path.join(stage, "setup.py"), "w", encoding="utf-8", newline="") as fh:
         fh.write(read_install_bat())
 
     seen = {}

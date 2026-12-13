@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.5
+
+- 安装器不再依赖控制台：`setup.py` 用 `sys.executable` 定位解包目录（双击时 cwd 不可靠），无论有无终端都会弹窗告知安装位置，失败则给出日志路径与错误码。
+- 修掉一个会让人以为「打不开」的体验问题：安装成功后原先只在控制台打印一行就退出，双击场景下窗口一闪而过。现在改为弹窗确认。
+- 安装日志开头记录 cwd / argv / executable / 解包目录，便于排查。
+
 ## 2.2.4
 
 - **Windows 安装包（.exe）**：`tools/build_exe.py` 用系统自带的 IExpress 生成 `WebpageStudio-Setup-<版本>.exe`，内含官方 embeddable Python 运行时，目标机器无需预装 Python。发布工作流新增 `windows-latest` 任务，每个 tag 自动构建并挂到 Release。
