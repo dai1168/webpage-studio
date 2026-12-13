@@ -52,6 +52,7 @@ HERE = os.path.dirname(os.path.abspath(sys.executable))
 if not os.path.isfile(os.path.join(HERE, "setup.py")):
     HERE = os.path.dirname(os.path.abspath(sys.argv[0]))
 APP = os.path.join(HERE, "app")
+DEST = None
 
 
 def unpack():
@@ -90,6 +91,30 @@ def alert(title, text):
         pass
 
 
+def resolve_dest():
+    """Ask where to install, defaulting to a roomy non-system drive."""
+    env = os.environ.get("WEBPAGE_STUDIO_DEST")
+    if env:
+        return env
+    default = None
+    for drive in ("D:", "E:", "F:"):
+        if os.path.isdir(drive + os.sep):
+            default = os.path.join(drive + os.sep, "WorkBuddy", "WebpageStudio")
+            break
+    if not default:
+        default = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"),
+                               "WebpageStudio")
+    try:
+        if sys.stdin is not None and sys.stdin.isatty():
+            print("")
+            answer = input("  安装位置 [%s]: " % default).strip().strip('"')
+            if answer:
+                return answer
+    except (EOFError, KeyboardInterrupt):
+        pass
+    return default
+
+
 def main():
     print("")
     print("  Webpage Studio - setup")
@@ -113,10 +138,9 @@ def main():
 
     env = dict(os.environ)
     env["WEBPAGE_STUDIO_PYTHON"] = runtime
-    cmd = [sys.executable, installer, "--yes", "--force"]
-    dest = os.environ.get("WEBPAGE_STUDIO_DEST")
-    if dest:
-        cmd += ["--dest", dest]
+    global DEST
+    DEST = resolve_dest()
+    cmd = [sys.executable, installer, "--yes", "--force", "--dest", DEST]
 
     print("  Installing...")
     code = subprocess.call(cmd, env=env, stderr=subprocess.STDOUT)
@@ -160,7 +184,7 @@ if __name__ == "__main__":
     except Exception as exc:
         print("  Unexpected error: %s" % exc)
         code = 1
-    target = os.environ.get("WEBPAGE_STUDIO_DEST") or os.path.join(
+    target = DEST or os.environ.get("WEBPAGE_STUDIO_DEST") or os.path.join(
         os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "WebpageStudio")
     if code == 0:
         print("target=%s" % target)

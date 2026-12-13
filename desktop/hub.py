@@ -19,6 +19,7 @@ import sys
 import threading
 import time
 import webbrowser
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -29,12 +30,58 @@ sys.path.insert(0, SCRIPTS)
 
 WORKSPACE = os.path.join(os.path.expanduser("~"), "WebpageStudio")
 TEMPLATES = [
+    ("blank", "空白项目", "从零开始：只有导航、一段占位文字和页脚"),
     ("landing", "产品落地页", "深色科技，适合 SaaS / AI 产品首屏与价格页"),
     ("portfolio", "个人作品集", "纸感编辑风，衬线标题与图集"),
+    ("product", "实体产品发布", "大图与规格表，适合硬件、消费品"),
     ("event", "活动 / 大会", "清爽绿调，议程、讲者与票务"),
+    ("form", "报名 / 收集表", "表单为主的落地页，适合报名与线索收集"),
 ]
 RUNNING = {}
 UPDATE = {"result": None, "at": 0}
+APP_PROFILE = None  # set from --workspace in main()
+
+
+def browser_exe():
+    """Locate a Chromium browser for app-mode windows (Edge ships with Windows)."""
+    roots = [os.environ.get("PROGRAMFILES(X86)") or "", os.environ.get("PROGRAMFILES") or "",
+             os.environ.get("LOCALAPPDATA") or ""]
+    rels = [("Microsoft", "Edge", "Application", "msedge.exe"),
+            ("Google", "Chrome", "Application", "chrome.exe")]
+    for root in roots:
+        for rel in rels:
+            path = os.path.join(root, *rel)
+            if root and os.path.isfile(path):
+                return path
+    return None
+
+
+def open_app_window(url, profile=None):
+    """Open `url` as its own window (no tabs, no address bar).
+
+    Chromium's --app mode is the only dependency-free way to get a real window
+    on Windows without shipping Electron or WebView2 bindings. A dedicated
+    profile keeps it separate from the user's normal browsing session.
+    """
+    exe = browser_exe()
+    if not exe:
+        webbrowser.open(url)
+        return False
+    profile = profile or APP_PROFILE or os.path.join(WORKSPACE, ".app-profile")
+    try:
+        os.makedirs(profile, exist_ok=True)
+        subprocess.Popen(
+            [exe, "--app=" + url, "--user-data-dir=" + profile,
+             "--no-first-run", "--no-default-browser-check",
+             "--disable-features=Translate,MediaRouter",
+             "--window-size=1440,940"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            creationflags=0x00000008 if os.name == "nt" else 0,
+        )
+        return True
+    except Exception:
+        webbrowser.open(url)
+        return False
 
 
 def check_update(force=False):
@@ -63,7 +110,13 @@ def version():
 def free_port(start=5273):
     for port in range(start, start + 40):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            # On Windows SO_REUSEADDR happily binds a port that is already
+            # listening, which made the hub hand out the port of another
+            # instance. SO_EXCLUSIVEADDRUSE is the strict Windows equivalent.
+            if os.name == "nt" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            else:
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             try:
                 s.bind(("127.0.0.1", port))
                 return port
@@ -132,12 +185,18 @@ def open_project(name):
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     url = "http://127.0.0.1:%d/" % port
-    for _ in range(50):
+    ready = False
+    for _ in range(80):
         try:
-            with socket.create_connection(("127.0.0.1", port), timeout=0.2):
-                break
-        except OSError:
+            with urllib.request.urlopen(url + "api/schema", timeout=0.6) as res:
+                if res.status == 200:
+                    ready = True
+                    break
+        except Exception:
             time.sleep(0.1)
+    if not ready:
+        proc.terminate()
+        raise ValueError("工作台没能启动（端口 %d 可能被占用）" % port)
     RUNNING[name] = (proc, url)
     return url
 
@@ -173,6 +232,12 @@ h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 .tpl:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 18px 34px -26px rgba(20,22,40,.5)}
 .tpl b{font-size:14px}.tpl p{margin:6px 0 12px;color:var(--muted);font-size:12px;line-height:1.6}
 .tpl button{width:100%;padding:7px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-size:12px;cursor:pointer}
+.new{padding:6px 13px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;font-size:12px;cursor:pointer}
+.new:hover{filter:brightness(1.06)}
+dialog .lab{display:grid;gap:6px;font-size:12px;color:var(--muted)}
+dialog select,dialog .hint{font-size:12px}
+dialog select{padding:8px 10px;border:1px solid var(--line);border-radius:7px;font:inherit;background:#fff}
+dialog .hint{color:var(--muted)}
 .projects{display:grid;gap:8px}
 .project{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .project b{font-size:13px}.project small{color:var(--muted);font-size:11px}
@@ -197,6 +262,7 @@ dialog button.primary{background:var(--accent);color:#fff;border-color:var(--acc
 <header><div class="logo">◧</div><h1>Webpage Studio</h1>
   <span class="ver" id="ver"></span>
   <small id="ws"></small>
+  <button class="new" id="new">＋ 新建项目</button>
   <button class="upd" id="upd">检查更新</button>
 </header>
 <main>
@@ -212,8 +278,10 @@ dialog button.primary{background:var(--accent);color:#fff;border-color:var(--acc
   </div>
 </main>
 <dialog id="dlg"><form method="dialog"><b>新建项目</b>
-  <input id="pname" placeholder="项目名称（目录名）">
-  <menu><button value="cancel">取消</button><button value="ok" class="primary" id="ok">创建</button></menu>
+  <label class="lab">模板<select id="ptpl"></select></label>
+  <input id="pname" placeholder="项目名称（目录名，留空用日期）">
+  <small class="hint" id="dhint">空白项目从零开始，只有导航与页脚。</small>
+  <menu><button value="cancel">取消</button><button type="button" class="primary" id="ok">创建</button></menu>
 </form></dialog>
 <div class="toast" id="toast"></div>
 <script>
@@ -231,9 +299,13 @@ fetch('/api/config').then(r => r.json()).then((d) => {
   $('#tpl').innerHTML = d.templates.map((t) =>
     '<div class="tpl" data-tpl="' + t[0] + '"><b>' + esc(t[1]) + '</b><p>' + esc(t[2]) + '</p>' +
     '<button data-new="' + t[0] + '">用这个模板新建</button></div>').join('');
+  $('#ptpl').innerHTML = d.templates.map((t) =>
+    '<option value="' + t[0] + '">' + esc(t[1]) + ' — ' + esc(t[2]) + '</option>').join('');
   document.querySelectorAll('[data-new]').forEach((b) => b.addEventListener('click', () => {
-    tplKey = b.dataset.new; $('#pname').value = ''; $('#dlg').showModal(); $('#pname').focus();
+    openDialog(b.dataset.new);
   }));
+  TEMPLATE_HINTS = {};
+  d.templates.forEach((t) => { TEMPLATE_HINTS[t[0]] = t[2]; });
 });
 function paintUpdate(u) {
   const b = $('#upd');
@@ -281,8 +353,8 @@ function bind() {
       const r = await fetch('/api/open', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ name: b.dataset.open }) });
       const d = await r.json();
       if (!d.ok) throw new Error(d.error);
-      window.open(d.url, '_blank');
-      toast('工作台已启动');
+      await fetch('/api/window', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ url: d.url }) });
+      toast('工作台已在独立窗口打开');
     } catch (e) { toast(e.message); }
     b.disabled = false;
   }));
@@ -295,14 +367,53 @@ function bind() {
     fetch('/api/reveal', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ name: b.dataset.dir }) });
   }));
 }
-$('#ok').addEventListener('click', async (e) => {
-  const name = $('#pname').value.trim();
-  if (!name) { e.preventDefault(); toast('先填项目名'); return; }
-  const r = await fetch('/api/create', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ name: name, template: tplKey }) });
-  const d = await r.json();
-  if (!d.ok) { e.preventDefault(); toast(d.error); return; }
-  load(); toast('项目已创建');
+function openDialog(tpl) {
+  tplKey = tpl || 'blank';
+  const sel = $('#ptpl');
+  if (sel) sel.value = tplKey;
+  const hint = TEMPLATE_HINTS[tplKey] || '';
+  if ($('#dhint')) $('#dhint').textContent = hint;
+  $('#pname').value = defaultName(tplKey);
+  const dlg = $('#dlg');
+  if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  setTimeout(() => { const p = $('#pname'); p.focus(); p.select(); }, 30);
+}
+let TEMPLATE_HINTS = {};
+function defaultName(tpl) {
+  const d = new Date();
+  const stamp = '' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0')
+    + '-' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
+  return (tpl === 'blank' ? 'page-' : tpl + '-') + stamp;
+}
+$('#new').addEventListener('click', () => openDialog('blank'));
+$('#ptpl').addEventListener('change', () => {
+  tplKey = $('#ptpl').value;
+  if ($('#dhint')) $('#dhint').textContent = TEMPLATE_HINTS[tplKey] || '';
+  $('#pname').value = defaultName(tplKey);
 });
+$('#ok').addEventListener('click', async () => {
+  const btn = $('#ok');
+  const name = $('#pname').value.trim();
+  if (!name) { toast('先填项目名'); $('#pname').focus(); return; }
+  btn.disabled = true;
+  const label = btn.textContent;
+  btn.textContent = '创建中…';
+  try {
+    const r = await fetch('/api/create', { method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ name: name, template: $('#ptpl').value || tplKey }) });
+    const d = await r.json();
+    if (!d.ok) { toast(d.error || '创建失败'); return; }
+    if ($('#dlg').close) $('#dlg').close();
+    load();
+    toast('已创建：' + name);
+  } catch (e) {
+    toast('创建失败：' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+});
+$('#pname').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#ok').click(); } });
 $('#upd').addEventListener('click', () => checkUpdate(true));
 $('#copy').addEventListener('click', () => {
   navigator.clipboard.writeText($('#mcp').value).then(() => toast('已复制'), () => toast('复制失败，请手动选择'));
@@ -371,6 +482,10 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/open":
                 url = open_project(data.get("name"))
                 return self._json({"ok": True, "url": url})
+            if path == "/api/window":
+                url = data.get("url") or open_project(data.get("name"))
+                app = open_app_window(url)
+                return self._json({"ok": True, "url": url, "appWindow": app})
             if path == "/api/delete":
                 dest = move_to_trash(data.get("name"))
                 return self._json({"ok": True, "path": dest})
@@ -395,13 +510,15 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    global WORKSPACE
+    global WORKSPACE, APP_PROFILE
     ap = argparse.ArgumentParser()
     ap.add_argument("--workspace", default=WORKSPACE)
     ap.add_argument("--port", type=int, default=5273)
-    ap.add_argument("--open", action="store_true")
+    ap.add_argument("--open", action="store_true", help="open the window once the hub is up")
+    ap.add_argument("--browser", action="store_true", help="open in the default browser instead of an app window")
     args = ap.parse_args()
     WORKSPACE = os.path.abspath(os.path.expanduser(args.workspace))
+    APP_PROFILE = os.path.join(WORKSPACE, ".app-profile")
     os.makedirs(WORKSPACE, exist_ok=True)
 
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
@@ -413,7 +530,10 @@ def main():
     sys.stdout.flush()
     threading.Thread(target=check_update, daemon=True).start()
     if args.open:
-        threading.Timer(0.8, lambda: webbrowser.open(url)).start()
+        if args.browser:
+            threading.Timer(0.8, lambda: webbrowser.open(url)).start()
+        else:
+            threading.Timer(0.8, lambda: open_app_window(url)).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

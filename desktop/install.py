@@ -13,6 +13,7 @@ uses only the Python standard library.
 import argparse
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -22,11 +23,68 @@ NAME = "WebpageStudio"
 
 def default_dest():
     if os.name == "nt":
+        # Prefer a roomy non-system drive: the app ships its own Python runtime
+        # and should not fight for space on C:.
+        for drive in ("D:", "E:", "F:"):
+            if os.path.isdir(drive + os.sep):
+                return os.path.join(drive + os.sep, "WorkBuddy", NAME)
         base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
         return os.path.join(base, NAME)
     if sys.platform == "darwin":
         return os.path.join(os.path.expanduser("~"), "Library", "Application Support", NAME)
     return os.path.join(os.path.expanduser("~"), ".local", "share", "webpage-studio")
+
+
+def shortcut_script(target, args, workdir, icon):
+    ps = r"""
+$ErrorActionPreference = 'Stop'
+$shell = New-Object -ComObject WScript.Shell
+$dirs = @(
+  [Environment]::GetFolderPath('Desktop'),
+  [Environment]::GetFolderPath('Programs')
+)
+foreach ($dir in $dirs) {
+  if ([string]::IsNullOrEmpty($dir)) { continue }
+  $lnk = Join-Path $dir 'Webpage Studio.lnk'
+  $s = $shell.CreateShortcut($lnk)
+  $s.TargetPath = '%(target)s'
+  $s.Arguments = '%(args)s'
+  $s.WorkingDirectory = '%(workdir)s'
+  $s.IconLocation = '%(icon)s'
+  $s.Description = 'Webpage Studio'
+  $s.Save()
+  Write-Output $lnk
+}
+"""
+    def q(value):
+        return str(value).replace("'", "''")
+    return ps % {"target": q(target), "args": q(args), "workdir": q(workdir), "icon": q(icon)}
+
+
+def create_shortcuts(dest, python, workspace):
+    """Desktop + Start Menu shortcuts pointing at the app-mode launcher."""
+    if os.name != "nt":
+        return []
+    # pythonw keeps the console hidden; fall back to python.exe when absent.
+    exe = os.path.join(os.path.dirname(python), "pythonw.exe")
+    if not os.path.isfile(exe):
+        exe = python
+    args = '"%s" --open --workspace "%s"' % (os.path.join(dest, "hub.py"), workspace)
+    icon = os.path.join(dest, "engine", "assets", "app.ico")
+    if not os.path.isfile(icon):
+        icon = exe
+    script = shortcut_script(exe, args, dest, icon)
+    try:
+        res = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+                              "-Command", script], capture_output=True, text=True)
+    except Exception as exc:
+        print("shortcuts: could not run PowerShell (%s)" % exc)
+        return []
+    made = [ln.strip() for ln in (res.stdout or "").splitlines() if ln.strip().lower().endswith(".lnk")]
+    if not made:
+        detail = (res.stderr or "").strip().splitlines()
+        print("shortcuts: none created%s" % (": " + detail[-1] if detail else ""))
+    return made
 
 
 def embedded_python(dest):
@@ -191,6 +249,7 @@ def main():
     ap.add_argument("--check-update", action="store_true", help="only check GitHub for a newer release")
     ap.add_argument("--upgrade", action="store_true", help="download the latest release and reinstall")
     ap.add_argument("--repo", default=None, help="owner/name, defaults to WEBPAGE_STUDIO_REPO")
+    ap.add_argument("--no-shortcuts", action="store_true", help="skip desktop / start menu shortcuts")
     args = ap.parse_args()
 
     if args.check_update:
@@ -199,6 +258,19 @@ def main():
         return upgrade('desktop', args.repo, os.path.abspath(os.path.expanduser(args.dest)))
     dest = os.path.abspath(os.path.expanduser(args.dest))
     workspace = os.path.abspath(os.path.expanduser(args.workspace))
+
+    if not args.yes and sys.stdin is not None and sys.stdin.isatty():
+        print("")
+        print("  Webpage Studio 安装")
+        print("  -------------------")
+        print("")
+        try:
+            answer = input("  安装位置 [%s]: " % dest).strip().strip('"')
+        except (EOFError, KeyboardInterrupt):
+            answer = ""
+        if answer:
+            dest = os.path.abspath(os.path.expanduser(answer))
+        print("")
     if os.path.exists(dest) and not args.force:
         print("already installed at %s (use --force to reinstall)" % dest)
     else:
@@ -208,8 +280,11 @@ def main():
     os.makedirs(workspace, exist_ok=True)
     python = embedded_python(dest) or sys.executable
     write_launchers(dest, workspace, python)
+    made = [] if args.no_shortcuts else create_shortcuts(dest, python, workspace)
     print("workspace: %s" % workspace)
     print("start:     %s" % ("Start Webpage Studio.cmd" if os.name == "nt" else "start.sh"))
+    for lnk in made:
+        print("shortcut:  %s" % lnk)
     print("manual:    %s %s --open" % (python, os.path.join(dest, "hub.py")))
     print("agent:     %s %s" % (python, os.path.join(dest, "mcp_server.py")))
 

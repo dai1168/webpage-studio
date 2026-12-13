@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.6
+
+- **独立窗口**：hub 用 Chromium 的 `--app` 模式打开界面，无标签页、无地址栏，配独立 profile（`<workspace>/.app-profile`）。找 Edge → Chrome → 默认浏览器依次降级；`--browser` 可强制回浏览器标签页。「打开工作台」也走同一套，不再弹新标签。
+- **新建项目**：原来「创建」按钮是表单提交按钮，对话框会先关掉再执行请求，出错时只闪一个 toast，看起来就是「没反应」。现在按钮改为 `type=button`，成功后关窗、失败保留并把错误显示在对话框上；回车即提交，创建中禁用防重复。
+- 模板从 3 个补齐为 6 个：**空白项目**、产品落地页、个人作品集、实体产品发布、活动 / 大会、报名 / 收集表。表头新增「＋ 新建项目」，默认选中空白，项目名自动填日期，可改。
+- **安装位置**：默认改为 `D:\WorkBuddy\WebpageStudio`（没有 D 盘则依次 E/F，最后才回落 `%LOCALAPPDATA%`）；交互式安装会提示输入路径，回车用默认；仍支持 `--dest` 与 `WEBPAGE_STUDIO_DEST`。
+- **快捷方式**：安装时创建桌面与开始菜单快捷方式（`Webpage Studio.lnk`），目标为 `pythonw.exe hub.py --open`，不弹黑框；`--no-shortcuts` 可跳过。
+- 修复：Windows 上 `SO_REUSEADDR` 允许绑定已占用端口，导致「打开工作台」返回别的实例的地址；改用 `SO_EXCLUSIVEADDRUSE`，并在启动后校验 `/api/schema` 真的就绪，否则报「端口被占用」而不是打开错误页面。
+
 ## 2.2.5
 
 - 安装器不再依赖控制台：`setup.py` 用 `sys.executable` 定位解包目录（双击时 cwd 不可靠），无论有无终端都会弹窗告知安装位置，失败则给出日志路径与错误码。
