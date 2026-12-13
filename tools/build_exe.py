@@ -85,14 +85,11 @@ def stage_runtime():
 def alert(title, text):
     """Tell the user what happened even when no console is visible.
 
-    Only when a console is attached: a modal box in an unattended run would
-    block the installer forever.
+    A double-clicked installer shows no console, so results must be delivered
+    with a message box. It is shown after all work is done, so it cannot block
+    the installation itself; unattended runs simply see the process exit after
+    the box is closed (or immediately where no desktop is attached).
     """
-    try:
-        if sys.stdin is None or not sys.stdin.isatty():
-            return
-    except Exception:
-        return
     try:
         import ctypes
         ctypes.windll.user32.MessageBoxW(None, text, title, 0x00000040)
@@ -100,8 +97,55 @@ def alert(title, text):
         pass
 
 
+def pick_folder(title):
+    """Native Windows folder picker; returns the chosen folder or None.
+
+    A double-clicked installer has no visible console, so asking a question
+    with input() just hangs. A real folder dialog is visible and never blocks
+    on stdin.
+    """
+    if os.name != "nt":
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+        ole32 = ctypes.windll.ole32
+        shell32 = ctypes.windll.shell32
+
+        class BROWSEINFOW(ctypes.Structure):
+            _fields_ = [
+                ("hwndOwner", wintypes.HWND),
+                ("pidlRoot", ctypes.c_void_p),
+                ("pszDisplayName", wintypes.LPWSTR),
+                ("lpszTitle", wintypes.LPCWSTR),
+                ("ulFlags", wintypes.UINT),
+                ("lpfn", ctypes.c_void_p),
+                ("lParam", wintypes.LPARAM),
+                ("iImage", ctypes.c_int),
+            ]
+
+        ole32.CoInitialize(None)
+        try:
+            info = BROWSEINFOW()
+            info.pszDisplayName = ctypes.create_unicode_buffer(260)
+            info.lpszTitle = title
+            # BIF_NEWDIALOGSTYLE | BIF_RETURNONLYFSDIRS | BIF_EDITBOX
+            info.ulFlags = 0x40 | 0x1 | 0x10
+            pidl = shell32.SHBrowseForFolderW(ctypes.byref(info))
+            if not pidl:
+                return None
+            buf = ctypes.create_unicode_buffer(1024)
+            ok = shell32.SHGetPathFromIDListW(pidl, buf)
+            ole32.CoTaskMemFree(pidl)
+            return buf.value if ok and buf.value else None
+        finally:
+            ole32.CoUninitialize()
+    except Exception:
+        return None
+
+
 def resolve_dest():
-    """Ask where to install, defaulting to a roomy non-system drive."""
+    """Choose an install location with a native dialog, never block on stdin."""
     env = os.environ.get("WEBPAGE_STUDIO_DEST")
     if env:
         return env
@@ -113,14 +157,12 @@ def resolve_dest():
     if not default:
         default = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"),
                                "WebpageStudio")
-    try:
-        if sys.stdin is not None and sys.stdin.isatty():
-            print("")
-            answer = input("  安装位置 [%s]: " % default).strip().strip('"')
-            if answer:
-                return answer
-    except (EOFError, KeyboardInterrupt):
-        pass
+    chosen = pick_folder("选择 Webpage Studio 的安装位置（取消则使用默认位置）")
+    if chosen:
+        chosen = chosen.rstrip("\\/")
+        if os.path.basename(chosen).lower() == "webpagestudio":
+            return chosen
+        return os.path.join(chosen, "WebpageStudio")
     return default
 
 
@@ -243,7 +285,15 @@ def stage_payload(stage, python_dir, desktop_pkg):
     os.makedirs(stage)
 
     shutil.copy2(desktop_pkg, os.path.join(stage, "app.zip"))
+    # The runtime may come from a previously unpacked IXP*.TMP that still has
+    # an old app.zip / setup.py of its own. Copying those over would silently
+    # ship a stale app. Only take real runtime files, and never overwrite the
+    # app.zip we just staged.
+    skip = {"app.zip", "setup.py"}
     for name in os.listdir(python_dir):
+        low = name.lower()
+        if low in skip or low.endswith((".pyc", ".log")):
+            continue
         src = os.path.join(python_dir, name)
         if os.path.isfile(src):
             shutil.copy2(src, os.path.join(stage, name))
