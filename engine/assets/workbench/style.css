@@ -348,7 +348,9 @@ b { font-weight: 600; }
 .device-shell {
   position: relative;
   flex: none;
-  transform-origin: top left;
+  /* the shell keeps its unscaled layout box; centering the visual result
+     requires scaling around its horizontal centre, not the top-left corner */
+  transform-origin: center top;
 }
 .app:not(.preview) .device-shell { width: 100%; height: 100%; }
 .app:not(.preview) .dev-bar,
