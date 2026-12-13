@@ -67,3 +67,40 @@ jobs:
             out/webpage-studio-skill.zip
             out/webpage-studio-desktop.zip
             out/webpage-studio-deepseek.zip
+
+  exe:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Read version
+        id: ver
+        shell: bash
+        run: |
+          VERSION=$(python -c "print(open('engine/VERSION').read().strip())")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=${GITHUB_REF_NAME:-${{ github.event.inputs.tag }}}" >> "$GITHUB_OUTPUT"
+
+      - name: Build packages
+        run: python tools/build.py
+
+      - name: Build the self-extracting installer
+        run: python tools/build_exe.py
+
+      - name: Check the installer exists
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem out/WebpageStudio-Setup-*.exe
+          if (-not $exe) { throw "installer was not built" }
+          "{0} ({1:N1} MB)" -f $exe.Name, ($exe.Length / 1MB)
+
+      - name: Attach the installer to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          files: out/WebpageStudio-Setup-*.exe

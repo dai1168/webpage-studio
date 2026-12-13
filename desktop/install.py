@@ -29,8 +29,36 @@ def default_dest():
     return os.path.join(os.path.expanduser("~"), ".local", "share", "webpage-studio")
 
 
-def write_launchers(dest, workspace):
-    python = sys.executable
+def embedded_python(dest):
+    """Copy a bundled runtime next to the app and return its executable.
+
+    The .exe installer ships python.exe in a temporary folder that disappears
+    after setup finishes, so the runtime has to move into the install dir.
+    """
+    src = os.environ.get("WEBPAGE_STUDIO_PYTHON")
+    if not src:
+        return None
+    src = os.path.abspath(src)
+    exe = os.path.join(src, "python.exe")
+    if not os.path.isfile(exe):
+        return None
+    target = os.path.join(dest, "python")
+    target_exe = os.path.join(target, "python.exe")
+    if os.path.isfile(target_exe):
+        return target_exe
+    os.makedirs(target, exist_ok=True)
+    for name in os.listdir(src):
+        s = os.path.join(src, name)
+        d = os.path.join(target, name)
+        if os.path.isdir(s):
+            shutil.copytree(s, d)
+        else:
+            shutil.copy2(s, d)
+    return target_exe if os.path.isfile(target_exe) else exe
+
+
+def write_launchers(dest, workspace, python=None):
+    python = python or sys.executable
     hub = os.path.join(dest, "hub.py")
     args = '--open --workspace "%s"' % workspace
     if os.name == "nt":
@@ -178,11 +206,12 @@ def main():
         print("installed: %s" % dest)
 
     os.makedirs(workspace, exist_ok=True)
-    write_launchers(dest, workspace)
+    python = embedded_python(dest) or sys.executable
+    write_launchers(dest, workspace, python)
     print("workspace: %s" % workspace)
     print("start:     %s" % ("Start Webpage Studio.cmd" if os.name == "nt" else "start.sh"))
-    print("manual:    %s %s --open" % (sys.executable, os.path.join(dest, "hub.py")))
-    print("agent:     %s %s" % (sys.executable, os.path.join(dest, "mcp_server.py")))
+    print("manual:    %s %s --open" % (python, os.path.join(dest, "hub.py")))
+    print("agent:     %s %s" % (python, os.path.join(dest, "mcp_server.py")))
 
 
 if __name__ == "__main__":

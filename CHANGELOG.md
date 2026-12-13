@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.4
+
+- **Windows 安装包（.exe）**：`tools/build_exe.py` 用系统自带的 IExpress 生成 `WebpageStudio-Setup-<版本>.exe`，内含官方 embeddable Python 运行时，目标机器无需预装 Python。发布工作流新增 `windows-latest` 任务，每个 tag 自动构建并挂到 Release。
+- 安装器行为：解包 → 以 `--yes --force` 安装到 `%LOCALAPPDATA%\WebpageStudio` → 把运行时复制到安装目录的 `python\` 并写启动器指向它；`WEBPAGE_STUDIO_DEST` 可覆盖安装位置；无终端时自动跳过按键等待（日志写到 `%TEMP%\webpage-studio-setup.log`）。
+- 修复：`embedded_python()` 在复制运行时前没有创建 `python\` 目录，导致内置运行时安装直接失败。
+- 打包约束记录在 `build_exe.py` 里：IExpress 把所有文件塞进一个 CAB 且**文件名必须全局唯一**，因此应用整体作为 `app.zip` 传递；IExpress 也不支持子目录，所以运行时平铺后由安装脚本自行收拢。
+
 ## 2.2.3
 
 - **排版语言改名**：`theme.style` 的 `apple` → `premium`，预设 `apple`/`apple-dark` → `premium`/`premium-dark`，CSS 选择器 `data-style="apple"` → `data-style="premium"`，`APPLE_CSS` → `PREMIUM_CSS`。旧值仍可用：`normalize_style()` / `normalize_preset()` 会自动映射，老项目重新构建即迁移。
