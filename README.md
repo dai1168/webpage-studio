@@ -10,6 +10,12 @@ site.json  ──render──▶  index.html / about.html / …
      └──── visual workbench ──┘   （画布、表单、主题、分页、导出）
 ```
 
+![桌面版：模板、项目与 MCP 配置](docs/hub.png)
+
+| 手机外壳 | 笔记本外壳 |
+|---|---|
+| ![iPhone 预览](docs/preview-phone.png) | ![MacBook 预览](docs/preview-laptop.png) |
+
 ## 三种形态，一套引擎
 
 | 形态 | 适合 | 安装 |
