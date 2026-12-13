@@ -124,6 +124,18 @@ def pick_folder(title):
                 ("iImage", ctypes.c_int),
             ]
 
+        # Critical on 64-bit: the default restype is c_int (32-bit), which
+        # truncates the 64-bit PIDL pointer returned by SHBrowseForFolderW.
+        # A truncated pointer makes SHGetPathFromIDListW fail, so a folder the
+        # user picked is silently treated as "cancelled" and the default path
+        # is used instead. Declare pointer/bool types explicitly.
+        shell32.SHBrowseForFolderW.restype = ctypes.c_void_p
+        shell32.SHBrowseForFolderW.argtypes = [ctypes.POINTER(BROWSEINFOW)]
+        shell32.SHGetPathFromIDListW.restype = wintypes.BOOL
+        shell32.SHGetPathFromIDListW.argtypes = [ctypes.c_void_p, wintypes.LPWSTR]
+        ole32.CoTaskMemFree.argtypes = [ctypes.c_void_p]
+        ole32.CoTaskMemFree.restype = None
+
         ole32.CoInitialize(None)
         try:
             info = BROWSEINFOW()
