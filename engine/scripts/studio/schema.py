@@ -85,32 +85,51 @@ PRESETS = {
         "description": "黑白 + 亮黄，适合活动、潮牌、发布页。",
         "theme": _theme("#fbfbf9", "#ffffff", "#0a0a0a", "#66665f", "#0a0a0a", "#ffd60a", "#e5e5e0"),
     },
-    # Apple HIG presets. Colours: system grey ramp (label / secondary label /
-    # tertiary system fill) plus systemBlue #0071E3 (Apple.com) and systemBlue
-    # #0A84FF for dark. Type: SF Pro / PingFang via the system stack, 17pt body.
-    "apple": {
-        "label": "Apple · 白场留白",
-        "description": "白底 + 系统灰 + 苹果蓝，大留白、药丸按钮。按 HIG 排版与热区。",
+    # "Premium" presets: system grey ramp (label / secondary label / tertiary
+    # fill) plus one saturated blue accent. Type: system stack, 17px body.
+    # Numbers trace back to references/premium-design.md.
+    "premium": {
+        "label": "Premium · 白场留白",
+        "description": "白底 + 系统灰 + 一点蓝，大留白、药丸按钮。",
         "theme": _theme("#ffffff", "#f5f5f7", "#1d1d1f", "#6e6e73", "#0071e3", "#0071e3", "#d2d2d7",
                         fonts={"display": "system", "body": "system"},
-                        radius=18, max_width=1040, density="airy", style="apple"),
+                        radius=18, max_width=1040, density="airy", style="premium"),
     },
-    "apple-dark": {
-        "label": "Apple · 深夜模式",
+    "premium-dark": {
+        "label": "Premium · 深夜模式",
         "description": "纯黑底 + 系统填充灰 + 亮蓝，适合展示与暗色产品页。",
         "theme": _theme("#000000", "#1c1c1e", "#f5f5f7", "#98989d", "#0a84ff", "#0a84ff", "#38383a",
                         mode="dark", fonts={"display": "system", "body": "system"},
-                        radius=18, max_width=1040, density="airy", style="apple"),
+                        radius=18, max_width=1040, density="airy", style="premium"),
     },
 }
 
 
-# Visual languages. `default` is the neutral editorial system; `apple` switches
-# the renderer to HIG-derived rules (see references/apple-design.md).
+# Old keys keep working: existing site.json files may still say "apple".
+PRESET_ALIASES = {"apple": "premium", "apple-dark": "premium-dark"}
+
+
+# Visual languages. `default` is the neutral editorial system; `premium`
+# switches the renderer to the restrained, high-end rules described in
+# references/premium-design.md.
 STYLES = [
     {"key": "default", "label": "标准", "hint": "当前的中性排版体系"},
-    {"key": "apple", "label": "Apple 设计语言", "hint": "HIG 字号阶梯、44pt 热区、药丸按钮、毛玻璃导航"},
+    {"key": "premium", "label": "Premium 排版", "hint": "收窄的字号阶梯、44px 热区、药丸按钮、半透明导航"},
 ]
+
+STYLE_ALIASES = {"apple": "premium"}
+
+
+def normalize_style(value):
+    """Map legacy style identifiers onto the current ones."""
+    key = (value or "default").strip()
+    return STYLE_ALIASES.get(key, key)
+
+
+def normalize_preset(value):
+    """Map legacy preset identifiers onto the current ones."""
+    key = (value or "minimal").strip()
+    return PRESET_ALIASES.get(key, key)
 
 
 # --------------------------------------------------------------------------

@@ -1088,5 +1088,5 @@ b { font-weight: 600; }
 .lang-btn.on { border-color: var(--ui-accent); background: var(--ui-accent-soft); }
 .lang-btn.on b { color: var(--ui-accent); }
 
-.preset[data-preset="apple"] .swatch,
-.preset[data-preset="apple-dark"] .swatch { box-shadow: 0 0 0 1px rgba(0, 0, 0, .12) inset; }
+.preset[data-preset="premium"] .swatch,
+.preset[data-preset="premium-dark"] .swatch { box-shadow: 0 0 0 1px rgba(0, 0, 0, .12) inset; }

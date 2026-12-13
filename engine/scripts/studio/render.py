@@ -11,7 +11,7 @@ import os
 import re
 from html import escape
 
-from .schema import COMPONENTS, FONTS, PRESETS, _clone
+from .schema import COMPONENTS, FONTS, PRESETS, _clone, normalize_style
 
 # ---------------------------------------------------------------------------
 # Small helpers
@@ -167,7 +167,7 @@ def normalize(site):
     fonts.update(theme.get("fonts") or {})
     site["theme"] = {
         "mode": theme.get("mode") or "light",
-        "style": theme.get("style") or "default",
+        "style": normalize_style(theme.get("style")),
         "palette": palette,
         "fonts": fonts,
         "radius": theme.get("radius", defs["radius"]),
@@ -589,118 +589,118 @@ h2.el-h[data-level="h4"]{font-size:1.12rem;letter-spacing:-.01em}
 """
 
 # ---------------------------------------------------------------------------
-# Apple visual language (HIG). Numbers and rationale live in
-# references/apple-design.md. Only applied when theme.style == "apple".
+# "Premium" visual language (restrained, high-end). Numbers and rationale live
+# in references/premium-design.md. Only applied when theme.style == "premium".
 # ---------------------------------------------------------------------------
 
-APPLE_CSS = """
+PREMIUM_CSS = """
 /* Type: 17pt body / 22pt leading (HIG Large), SF Pro first in the stack */
-html[data-style="apple"] body{font-size:17px;line-height:1.47;letter-spacing:-.006em}
-html[data-style="apple"] .wrap{width:min(var(--maxw),100% - 48px);padding-inline:max(0px,env(safe-area-inset-left))}
-html[data-style="apple"] h1,html[data-style="apple"] h2,
-html[data-style="apple"] h3,html[data-style="apple"] h4{
+html[data-style="premium"] body{font-size:17px;line-height:1.47;letter-spacing:-.006em}
+html[data-style="premium"] .wrap{width:min(var(--maxw),100% - 48px);padding-inline:max(0px,env(safe-area-inset-left))}
+html[data-style="premium"] h1,html[data-style="premium"] h2,
+html[data-style="premium"] h3,html[data-style="premium"] h4{
   font-weight:600;letter-spacing:-.017em;font-variant-ligatures:common-ligatures}
-html[data-style="apple"] h2{font-size:clamp(1.95rem,3.2vw,2.65rem);line-height:1.08}
-html[data-style="apple"] h3{font-size:1.18rem;line-height:1.3;letter-spacing:-.01em}
-html[data-style="apple"] .hero h1{font-size:clamp(2.6rem,5.6vw,4.55rem);line-height:1.05;letter-spacing:-.028em}
-html[data-style="apple"] .hero.center h1{font-size:clamp(2.7rem,6vw,5rem)}
-html[data-style="apple"] .lede{font-size:1.18rem;line-height:1.42;color:var(--muted);letter-spacing:-.01em}
-html[data-style="apple"] .sec-head{margin-bottom:56px;max-width:58ch}
+html[data-style="premium"] h2{font-size:clamp(1.95rem,3.2vw,2.65rem);line-height:1.08}
+html[data-style="premium"] h3{font-size:1.18rem;line-height:1.3;letter-spacing:-.01em}
+html[data-style="premium"] .hero h1{font-size:clamp(2.6rem,5.6vw,4.55rem);line-height:1.05;letter-spacing:-.028em}
+html[data-style="premium"] .hero.center h1{font-size:clamp(2.7rem,6vw,5rem)}
+html[data-style="premium"] .lede{font-size:1.18rem;line-height:1.42;color:var(--muted);letter-spacing:-.01em}
+html[data-style="premium"] .sec-head{margin-bottom:56px;max-width:58ch}
 
-/* Eyebrow: sentence case, no uppercase tracking (Apple writes short labels, not kickers) */
-html[data-style="apple"] .eyebrow{text-transform:none;letter-spacing:-.005em;font-size:13px;
+/* Eyebrow: sentence case, no uppercase tracking (short labels, not kickers) */
+html[data-style="premium"] .eyebrow{text-transform:none;letter-spacing:-.005em;font-size:13px;
   font-weight:500;color:var(--muted);margin-bottom:16px}
-html[data-style="apple"] .eyebrow::before{display:none}
-html[data-style="apple"] .logos{text-align:center}
-html[data-style="apple"] .logo-row{justify-content:center;gap:40px}
-html[data-style="apple"] .stats{text-align:center}
-html[data-style="apple"] .foot-top{gap:40px}
+html[data-style="premium"] .eyebrow::before{display:none}
+html[data-style="premium"] .logos{text-align:center}
+html[data-style="premium"] .logo-row{justify-content:center;gap:40px}
+html[data-style="premium"] .stats{text-align:center}
+html[data-style="premium"] .foot-top{gap:40px}
 
 /* Buttons: 44x44pt minimum hit region, fully rounded capsule */
-html[data-style="apple"] .btn{min-height:44px;padding:0 22px;border-radius:980px;
+html[data-style="premium"] .btn{min-height:44px;padding:0 22px;border-radius:980px;
   font-size:17px;font-weight:400;letter-spacing:-.01em;transition:background .18s ease,opacity .18s ease}
-html[data-style="apple"] .btn:hover{transform:none}
-html[data-style="apple"] .btn.primary{background:var(--primary);border-color:var(--primary)}
-html[data-style="apple"] .btn.primary:hover{background:color-mix(in srgb,var(--primary) 86%,#000)}
-html[data-style="apple"] .btn.ghost{border-color:var(--border);background:transparent}
-html[data-style="apple"] .btn.ghost:hover{border-color:var(--muted);background:color-mix(in srgb,var(--surface) 60%,transparent)}
-html[data-style="apple"] .btn.link{border-bottom:0;color:var(--primary);padding-inline:0;min-height:auto}
-html[data-style="apple"] .actions{gap:12px;margin-top:36px}
+html[data-style="premium"] .btn:hover{transform:none}
+html[data-style="premium"] .btn.primary{background:var(--primary);border-color:var(--primary)}
+html[data-style="premium"] .btn.primary:hover{background:color-mix(in srgb,var(--primary) 86%,#000)}
+html[data-style="premium"] .btn.ghost{border-color:var(--border);background:transparent}
+html[data-style="premium"] .btn.ghost:hover{border-color:var(--muted);background:color-mix(in srgb,var(--surface) 60%,transparent)}
+html[data-style="premium"] .btn.link{border-bottom:0;color:var(--primary);padding-inline:0;min-height:auto}
+html[data-style="premium"] .actions{gap:12px;margin-top:36px}
 
-/* Navigation: translucent bar, 48px tall, 12px links (Apple global nav) */
-html[data-style="apple"] .nav{background:color-mix(in srgb,var(--bg) 82%,transparent);
+/* Navigation: translucent bar, 48px tall, 12px links */
+html[data-style="premium"] .nav{background:color-mix(in srgb,var(--bg) 82%,transparent);
   backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);
   border-bottom:1px solid color-mix(in srgb,var(--border) 55%,transparent)}
-html[data-style="apple"] .nav-in{height:48px;gap:20px}
-html[data-style="apple"] .brand{font-size:15px;font-weight:500;letter-spacing:-.01em}
-html[data-style="apple"] .brand i{width:8px;height:8px}
-html[data-style="apple"] .nav-links{gap:24px;font-size:12px;color:var(--ink);opacity:.82}
-html[data-style="apple"] .nav-links a:hover{opacity:1;color:var(--primary)}
-html[data-style="apple"] .nav-cta{min-height:28px;padding:0 14px;border-radius:980px;
+html[data-style="premium"] .nav-in{height:48px;gap:20px}
+html[data-style="premium"] .brand{font-size:15px;font-weight:500;letter-spacing:-.01em}
+html[data-style="premium"] .brand i{width:8px;height:8px}
+html[data-style="premium"] .nav-links{gap:24px;font-size:12px;color:var(--ink);opacity:.82}
+html[data-style="premium"] .nav-links a:hover{opacity:1;color:var(--primary)}
+html[data-style="premium"] .nav-cta{min-height:28px;padding:0 14px;border-radius:980px;
   background:var(--primary);color:var(--primary-ink);font-size:12px;font-weight:500}
 
 /* Surfaces: 20px continuous-feel corners, hairline separators, no heavy outlines */
-html[data-style="apple"] .card,html[data-style="apple"] .plan,
-html[data-style="apple"] .quote,html[data-style="apple"] .member,
-html[data-style="apple"] .stat,html[data-style="apple"] .mock,
-html[data-style="apple"] .cta-panel,html[data-style="apple"] .faq{
+html[data-style="premium"] .card,html[data-style="premium"] .plan,
+html[data-style="premium"] .quote,html[data-style="premium"] .member,
+html[data-style="premium"] .stat,html[data-style="premium"] .mock,
+html[data-style="premium"] .cta-panel,html[data-style="premium"] .faq{
   border-radius:20px;border-color:color-mix(in srgb,var(--border) 70%,transparent);
   box-shadow:0 1px 2px rgba(0,0,0,.04)}
-html[data-style="apple"] .plan.hot{box-shadow:0 12px 32px -18px rgba(0,0,0,.28)}
-html[data-style="apple"] .shot,html[data-style="apple"] .el-img,
-html[data-style="apple"] .split-media{border-radius:18px;border-color:transparent}
-html[data-style="apple"] .ph{border-radius:18px;border-style:solid;
+html[data-style="premium"] .plan.hot{box-shadow:0 12px 32px -18px rgba(0,0,0,.28)}
+html[data-style="premium"] .shot,html[data-style="premium"] .el-img,
+html[data-style="premium"] .split-media{border-radius:18px;border-color:transparent}
+html[data-style="premium"] .ph{border-radius:18px;border-style:solid;
   background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 92%,var(--bg)),var(--surface))}
 
 /* Numerals align (HIG charts): tabular figures for prices and stats */
-html[data-style="apple"] .price,html[data-style="apple"] .stat b,
-html[data-style="apple"] .stats b{font-variant-numeric:tabular-nums;letter-spacing:-.02em;font-weight:600}
+html[data-style="premium"] .price,html[data-style="premium"] .stat b,
+html[data-style="premium"] .stats b{font-variant-numeric:tabular-nums;letter-spacing:-.02em;font-weight:600}
 
 /* Controls: 44px targets, 12px radius, system fill background */
-html[data-style="apple"] .el-field input,html[data-style="apple"] .el-field textarea,
-html[data-style="apple"] .el-field select{min-height:44px;border-radius:12px;
+html[data-style="premium"] .el-field input,html[data-style="premium"] .el-field textarea,
+html[data-style="premium"] .el-field select{min-height:44px;border-radius:12px;
   background:var(--surface);border-color:color-mix(in srgb,var(--border) 60%,transparent);
   padding:11px 14px;font-size:17px}
-html[data-style="apple"] .el-field textarea{min-height:110px}
-html[data-style="apple"] .el-label{text-transform:none;letter-spacing:-.005em;font-size:13px;
+html[data-style="premium"] .el-field textarea{min-height:110px}
+html[data-style="premium"] .el-label{text-transform:none;letter-spacing:-.005em;font-size:13px;
   color:var(--muted);font-weight:400}
-html[data-style="apple"] .el-range input[type="range"]{height:44px;accent-color:var(--primary)}
-html[data-style="apple"] .el-check input{width:22px;height:22px;border-radius:6px}
-html[data-style="apple"] .el-check{font-size:17px;line-height:1.4}
-html[data-style="apple"] .el-help{font-size:13px;line-height:1.4}
-html[data-style="apple"] .form input,html[data-style="apple"] .form textarea,
-html[data-style="apple"] .form select,html[data-style="apple"] .form button{
+html[data-style="premium"] .el-range input[type="range"]{height:44px;accent-color:var(--primary)}
+html[data-style="premium"] .el-check input{width:22px;height:22px;border-radius:6px}
+html[data-style="premium"] .el-check{font-size:17px;line-height:1.4}
+html[data-style="premium"] .el-help{font-size:13px;line-height:1.4}
+html[data-style="premium"] .form input,html[data-style="premium"] .form textarea,
+html[data-style="premium"] .form select,html[data-style="premium"] .form button{
   min-height:44px;border-radius:12px;font-size:17px}
 
 /* Footer: small grey type on the secondary background, hairline rules */
-html[data-style="apple"] footer{background:var(--surface);
+html[data-style="premium"] footer{background:var(--surface);
   border-top:1px solid color-mix(in srgb,var(--border) 60%,transparent)}
-html[data-style="apple"] .foot-brand b{font-size:14px;font-weight:500}
-html[data-style="apple"] .foot-brand p,html[data-style="apple"] .foot-links,
-html[data-style="apple"] .foot-bot{font-size:12px;line-height:1.5}
-html[data-style="apple"] .foot-bot{border-top:1px solid color-mix(in srgb,var(--border) 55%,transparent)}
+html[data-style="premium"] .foot-brand b{font-size:14px;font-weight:500}
+html[data-style="premium"] .foot-brand p,html[data-style="premium"] .foot-links,
+html[data-style="premium"] .foot-bot{font-size:12px;line-height:1.5}
+html[data-style="premium"] .foot-bot{border-top:1px solid color-mix(in srgb,var(--border) 55%,transparent)}
 
 /* Focus: visible 3px ring, never removed (HIG accessibility) */
-html[data-style="apple"] a:focus-visible,html[data-style="apple"] button:focus-visible,
-html[data-style="apple"] input:focus-visible,html[data-style="apple"] select:focus-visible,
-html[data-style="apple"] textarea:focus-visible{
+html[data-style="premium"] a:focus-visible,html[data-style="premium"] button:focus-visible,
+html[data-style="premium"] input:focus-visible,html[data-style="premium"] select:focus-visible,
+html[data-style="premium"] textarea:focus-visible{
   outline:3px solid color-mix(in srgb,var(--primary) 55%,transparent);outline-offset:2px;border-radius:6px}
-html[data-style="apple"] ::selection{background:color-mix(in srgb,var(--primary) 24%,transparent);color:var(--ink)}
+html[data-style="premium"] ::selection{background:color-mix(in srgb,var(--primary) 24%,transparent);color:var(--ink)}
 
 /* HIG settings we can honour on the web */
 @media (prefers-reduced-transparency:reduce){
-  html[data-style="apple"] .nav{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+  html[data-style="premium"] .nav{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
 }
 @media (prefers-contrast:more){
-  html[data-style="apple"]{--border:#000000}
-  html[data-style="apple"][data-mode="dark"]{--border:#8e8e93}
-  html[data-style="apple"] .nav{border-bottom-width:2px}
+  html[data-style="premium"]{--border:#000000}
+  html[data-style="premium"][data-mode="dark"]{--border:#8e8e93}
+  html[data-style="premium"] .nav{border-bottom-width:2px}
 }
 @media (max-width:620px){
-  html[data-style="apple"] body{font-size:17px}
-  html[data-style="apple"] .hero h1,html[data-style="apple"] .hero.center h1{font-size:clamp(2.1rem,8.6vw,2.7rem)}
-  html[data-style="apple"] .lede{font-size:1.06rem}
-  html[data-style="apple"] .wrap{width:calc(100% - 40px)}
+  html[data-style="premium"] body{font-size:17px}
+  html[data-style="premium"] .hero h1,html[data-style="premium"] .hero.center h1{font-size:clamp(2.1rem,8.6vw,2.7rem)}
+  html[data-style="premium"] .lede{font-size:1.06rem}
+  html[data-style="premium"] .wrap{width:calc(100% - 40px)}
 }
 """
 
@@ -1336,9 +1336,9 @@ def render_page(site, page_id=None, elements=None):
     desc = meta.get("description") or ""
     bg = p["bg"]
     extra_css = "\n".join(ctx.get("custom_css") or [])
-    style = theme.get("style") or "default"
-    if style == "apple":
-        extra_css = APPLE_CSS + "\n" + extra_css
+    style = normalize_style(theme.get("style"))
+    if style == "premium":
+        extra_css = PREMIUM_CSS + "\n" + extra_css
 
     return (
         "<!DOCTYPE html>\n<html lang=\"%s\" data-mode=\"%s\" data-style=\"%s\">\n<head>\n"

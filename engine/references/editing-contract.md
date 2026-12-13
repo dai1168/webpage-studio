@@ -43,11 +43,11 @@
 | `maxWidth` | 880–1320 | 内容最大宽度 |
 | `density` | enum | `compact` / `comfortable` / `airy`，控制区块上下留白 |
 | `mode` | enum | `light` / `dark`，仅用于 `theme-color` 元信息，颜色以 palette 为准 |
-| `style` | enum | `default` 中性排版 / `apple` Apple HIG 视觉语言（字号阶梯、44pt 热区、胶囊按钮、毛玻璃导航）。切到 `apple` 会改变页面结构与断行，需重新构建 |
+| `style` | enum | `default` 中性排版 / `premium` 收窄的字号阶梯与更大热区（药丸按钮、半透明导航）。切到 `premium` 会改变页面结构与断行，需重新构建；旧值 `apple` 自动映射为 `premium` |
 
 七套预设（取用后改 1–2 个值）：`minimal`、`editorial`、`tech`、`fresh`、`bold`、`apple`（白场留白 + 系统蓝，已带 `style: apple`）、`apple-dark`（纯黑 + 亮蓝，同样带 `style: apple`）。
 
-苹果风不要只改颜色：`theme.style` 必须为 `apple`，字号、热区、圆角才会跟着变。详见 `apple-design.md`。
+克制排版不要只改颜色：`theme.style` 必须为 `premium`，字号、热区、圆角才会跟着变。详见 `premium-design.md`。
 
 ## 组件
 

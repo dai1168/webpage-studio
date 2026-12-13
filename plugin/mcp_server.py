@@ -48,7 +48,7 @@ TOOLS = [
     },
     {
         "name": "studio_create_project",
-        "description": "Create a project from a template (blank, landing, portfolio, product, event, form). Apple-style pages are generated from HIG guidance, not a template: set theme.style=apple and follow the apple prompt reference.",
+        "description": "Create a project from a template (blank, landing, portfolio, product, event, form). For a premium / high-end look do not pick a template: set theme.style=premium and follow references/premium-prompt.md.",
         "inputSchema": {
             "type": "object",
             "properties": {

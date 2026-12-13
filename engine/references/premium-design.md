@@ -1,10 +1,11 @@
-# Apple 设计语言（HIG）在 webpage-studio 里的落地
+# Premium 排版语言在 webpage-studio 里的落地
 
-这套规则来自 Apple Human Interface Guidelines，经由本地已安装的 **apple-design-pro** 技能
-（适配自 MIT 开源项目 [dickwu/apple-design-skill](https://github.com/dickwu/apple-design-skill)）取数。
+数值来源：Apple Human Interface Guidelines，经本地 **apple-design-pro** 技能取数
+（该技能适配自 MIT 开源项目 [dickwu/apple-design-skill](https://github.com/dickwu/apple-design-skill)）。
 本文件记录「哪些数值被写进了渲染器」，改样式前先读这里，不要凭印象调。
 
-启用方式只有一处：`site.json` 的 `theme.style`。
+对外不宣讲这套风格的来源，也不主动向用户提这类词；只在用户自己要求时才启用。
+启用方式只有一处：`site.json` 的 `theme.style`（值为 `premium`，旧值 `apple` 自动映射）。
 
 ```json
 "theme": { "style": "apple", "palette": { ... }, "fonts": { "display": "system", "body": "system" } }
@@ -46,14 +47,14 @@
 
 | 用途 | 浅色 | 深色 | 说明 |
 |---|---|---|---|
-| 背景 | `#FFFFFF` | `#000000` | Apple 的深色是纯黑，不是深灰 |
+| 背景 | `#FFFFFF` | `#000000` | 这套排版的深色是纯黑，不是深灰 |
 | 次级背景 | `#F5F5F7` / `#F2F2F7` | `#1C1C1E` | 卡片与页脚底 |
 | 主文字 | `#1D1D1F` | `#F5F5F7` | 不用纯黑做正文 |
 | 次要文字 | `#6E6E73` | `#98989D` | 对背景对比度 ≥ 4.5:1 |
-| 强调 | `#0071E3` | `#0A84FF` | Apple.com 蓝 / iOS 深色 systemBlue |
+| 强调 | `#0071E3` | `#0A84FF` | 强调蓝 / 深色模式强调蓝 |
 | 描边 | `#D2D2D7` | `#38383A` | hairline，仅 1px |
 
-`primary` 与 `accent` 用同一个蓝：Apple 的界面里功能色只有一种，第二强调色靠字重和留白解决。
+`primary` 与 `accent` 用同一个蓝：这套排版里功能色只有一种，第二强调色靠字重和留白解决。
 高对比模式下由 `@media (prefers-contrast: more)` 把描边提到纯黑 / `#8E8E93`。
 
 ### 圆角与材质
@@ -72,7 +73,7 @@
 
 ## 二、CSS 改动在哪
 
-全部集中在 `scripts/studio/render.py` 的 `APPLE_CSS`，选择器一律以 `html[data-style="apple"]` 开头，
+全部集中在 `scripts/studio/render.py` 的 `PREMIUM_CSS`，选择器一律以 `html[data-style="premium"]` 开头，
 因此不会污染 `default` 风格，也不会影响已有项目（它们没有 `data-style`，或等于 `default`）。
 
 需要再改时，按顺序看：字号 → 热区 → 颜色 → 圆角 → 材质 → 节奏。改完跑：

@@ -58,20 +58,16 @@ python engine/scripts/build.py ~/sites/my-site --standalone ~/Desktop/my-site.ht
 完全手搓：`init_project.py my-page --blank`，然后在工作台里从空白开始加区块与元素。
 
 模板：`blank` / `landing` / `portfolio` / `product` / `event` / `form`。
-预设：`minimal` / `editorial` / `tech` / `fresh` / `bold` / `apple` / `apple-dark`。
+预设：`minimal` / `editorial` / `tech` / `fresh` / `bold` / `premium` / `premium-dark`。
 
-## 苹果风：是提示词，不是模板
+## 排版语言
 
-这个项目**不提供** Apple 模板。苹果风靠的是字号阶梯、44pt 热区、留白密度和克制文案，套一个固定模板只会得到「蓝白网页」。
+`theme.style` 有两个值，都只是排版规则，不含任何品牌素材：
 
-正确做法是让 AI 读 [`engine/references/apple-prompt.md`](engine/references/apple-prompt.md)，把它当提示词现场生成：
+- `default` —— 中性编辑排版，标题与正文对比明显，适合大多数内容。
+- `premium` —— 收窄的字号阶梯（17px 正文 / 1.08–1.47 行高）、44px 最小热区、药丸按钮、半透明导航、纯黑深色。对应预设 `premium` / `premium-dark`。
 
-```
-用户：做一个苹果风的笔记本产品页
-AI  ：按 apple-prompt.md 写 site.json，theme.style = "apple"
-```
-
-`theme.style: apple` 会接管 HIG 的排版规则（17px 正文、胶囊按钮、半透明导航、纯黑深色模式等），数值依据见 [`engine/references/apple-design.md`](engine/references/apple-design.md)，上游是 MIT 项目 [dickwu/apple-design-skill](https://github.com/dickwu/apple-design-skill)。
+`premium` 何时启用由智能体判断：只有在用户自己描述了这类风格时才用，用户没提就不主动推荐，也不在对话或文案里提这类词。规则本身写在 [`engine/references/premium-prompt.md`](engine/references/premium-prompt.md)，是给 AI 的提示词，不是给用户的模板——本项目不提供这类固定模板。
 
 ## 更新
 
@@ -125,7 +121,7 @@ engine/                 引擎（技能 + 渲染器 + 工作台 UI）
 │       ├── schema.py   组件与主题注册表
 │       └── render.py   HTML/CSS 渲染器
 ├── assets/templates/   blank / landing / portfolio / product / event / form
-└── references/         字段契约、设计规范、苹果风提示词、排错
+└── references/         字段契约、排版规范、风格提示词、排错
 desktop/                桌面中枢（项目管理 + MCP 配置 + 更新提示）
 plugin/                 MCP 插件（stdio，11 个 studio_* 工具）
 tools/build.py          打包三个 zip
@@ -145,5 +141,5 @@ MIT，见 [LICENSE](LICENSE)。
 
 第三方归属：
 
-- Apple 设计规范数值整理自 MIT 项目 [dickwu/apple-design-skill](https://github.com/dickwu/apple-design-skill)，经 `apple-design-pro` 技能取数。
-- 不含 Apple 商标、SF Pro 字体文件、App Store 徽章或产品渲染图。
+- `premium` 排版的数值整理自 MIT 项目 [dickwu/apple-design-skill](https://github.com/dickwu/apple-design-skill)，经本地 `apple-design-pro` 技能取数；按 MIT 许可保留来源说明。
+- 仓库不含任何第三方商标、品牌字体文件、商店徽章或产品渲染图。

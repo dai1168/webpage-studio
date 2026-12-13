@@ -18,7 +18,7 @@ SKILL = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
 from studio.render import render_to_file  # noqa: E402
-from studio.schema import PRESETS, _clone  # noqa: E402
+from studio.schema import PRESETS, _clone, normalize_preset  # noqa: E402
 
 TEMPLATES = ["blank", "landing", "portfolio", "product", "event", "form"]
 
@@ -29,7 +29,7 @@ def main():
     ap.add_argument("--dir", default=os.getcwd())
     ap.add_argument("--template", default="landing", choices=TEMPLATES)
     ap.add_argument("--blank", action="store_true", help="start from an empty page")
-    ap.add_argument("--preset", default=None, choices=sorted(PRESETS.keys()))
+    ap.add_argument("--preset", default=None, type=normalize_preset, choices=sorted(PRESETS.keys()))
     ap.add_argument("--title", default=None)
     ap.add_argument("--lang", default=None)
     ap.add_argument("--force", action="store_true")

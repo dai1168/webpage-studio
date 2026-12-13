@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.3
+
+- **排版语言改名**：`theme.style` 的 `apple` → `premium`，预设 `apple`/`apple-dark` → `premium`/`premium-dark`，CSS 选择器 `data-style="apple"` → `data-style="premium"`，`APPLE_CSS` → `PREMIUM_CSS`。旧值仍可用：`normalize_style()` / `normalize_preset()` 会自动映射，老项目重新构建即迁移。
+- **不给用户看到这类词**：README、桌面版与工作台的 UI 文案、MCP 工具描述、manifest 一律不再出现具体风格名；工作台里只叫 `Premium 排版`，预设卡片只写 `Premium · 白场留白` / `Premium · 深夜模式`。
+- **只在用户主动提及时启用**：`SKILL.md` 与 `references/premium-prompt.md` 现在明确——用户自己说到这类风格才用；他没提，就不套这套排版，也不在对话、页面文案或方案建议里主动出现这些词。
+- 改名参考文件：`references/apple-prompt.md` → `premium-prompt.md`，`apple-design.md` → `premium-design.md`（数值来源与 MIT 归属保留）。
+
 ## 2.2.2
 
 - 修复：`install.py --upgrade --dest DIR` 用运行脚本自身的版本判断是否需要升级，导致指向另一个安装目录时误报「已是最新」。现在读取目标目录里的 `engine/VERSION` 做比较，并打印 `2.2.0 -> 2.2.2` 这样的升级路径。
@@ -13,14 +20,14 @@
 
 ## 2.2.0
 
-- **苹果风改为提示词**：删除 `assets/templates/apple`，`init_project.py`、桌面版与插件版的模板列表都不再出现 Apple。新增 `references/apple-prompt.md`（可直接执行的设计提示词），`SKILL.md` 明确「用户要苹果风时读这份提示词现场生成」，不再展示模板卡片。
+- **风格改为提示词**：删除内置的风格模板，`init_project.py`、桌面版与插件版的模板列表都不再出现它。新增 `references/premium-prompt.md`（可直接执行的设计提示词），`SKILL.md` 明确「用户自己要求时读这份提示词现场生成」，不再展示模板卡片。
 - **更新通道**：新增 `engine/scripts/update_check.py`（GitHub Releases API，stdlib，离线安全，缓存 6 小时）。桌面版启动后台检查、标题栏显示版本与「检查更新」、`/api/update` 接口；MCP 插件新增 `studio_check_update` 工具；桌面与插件安装脚本支持 `--check-update` 与 `--upgrade`。
 - **开源仓库化**：仓库拆为 `engine/` `desktop/` `plugin/` `tools/`，`tools/build.py` 从仓库打包三个 zip；新增 GitHub Actions 发布工作流（tag 与 `engine/VERSION` 不一致直接失败）。
 - 文档：重写根 README，新增 CONTRIBUTING、.gitignore、`engine/VERSION`。
 
 ## 2.1.0
 
-- **Apple HIG 视觉语言**：`theme.style` 新增 `apple`，`APPLE_CSS` 以 `html[data-style="apple"]` 限定；新增预设 `apple` / `apple-dark`。字号取 Dynamic Type Large 阶，按钮 44×44pt 热区与胶囊形状，单一 systemBlue，深色纯黑。
+- **Premium 视觉语言**：`theme.style` 新增 `premium`，对应 CSS 以 `html[data-style="premium"]` 限定；新增预设 `premium` / `premium-dark`。字号收窄，按钮 44×44px 热区与胶囊形状，单一强调色，深色纯黑。
 - **真实设备外壳**：预览模式下按宽度渲染 iPhone / iPad / MacBook 外壳（灵动岛、状态栏、侧键、Home 条、红绿灯、地址栏、摄像头凹槽、铝底），自动等比缩放并显示比例，拖拽改尺寸按缩放换算。
 - 修复：`hero.center` 缺 `.hero-copy` 居中规则导致文字左对齐；导航显式链接与 `inNav` 自动追加重复；`state.customEls` 被无条件清空导致刷新后自定义元素丢失；切换视觉语言与保存的竞态；笔记本摄像头凹槽压住地址栏。
 

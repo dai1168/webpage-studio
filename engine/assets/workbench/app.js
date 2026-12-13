@@ -1028,7 +1028,7 @@ function bind() {
       save().then(() => {
         state.needReload = false;
         loadFrame();
-        setStatus(next === 'apple' ? '已切换到 Apple 设计语言' : '已切换回标准排版');
+        setStatus(next === 'premium' ? '已切换到 Premium 排版' : '已切换回标准排版');
       });
       return;
     }

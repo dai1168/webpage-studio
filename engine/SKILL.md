@@ -1,6 +1,6 @@
 ---
 name: webpage-studio
-description: 用自然语言搭建网页，或在可视化工作台里完全手动搭建；AI 把需求写成 site.json 并生成可本地预览的站点，用户点选区段、双击改字、添加文字/图片/按钮/输入框/滑块/下拉框、绑定跳转分页面、自定义元素模板、换配色、上传图片、增删排序区块，可创建多个分页面，在主界面切换预览模式并按任意宽高检查，预览时页面装进真实的手机/平板/电脑外壳，左右控制栏宽度可拖，所有改动自动保存并导出 HTML / 多页压缩包；苹果风由 AI 按 HIG 提示词现场生成（theme.style=apple），不提供现成模板。适用于落地页、个人主页、作品集、产品发布页、活动页、报名表单、企业官网初稿和站点改版；不适用于需要登录、数据库、支付等真实后端的 Web 应用、微信小程序或纯视觉稿。
+description: 用自然语言搭建网页，或在可视化工作台里完全手动搭建；AI 把需求写成 site.json 并生成可本地预览的站点，用户点选区段、双击改字、添加文字/图片/按钮/输入框/滑块/下拉框、绑定跳转分页面、自定义元素模板、换配色、上传图片、增删排序区块，可创建多个分页面，在主界面切换预览模式并按任意宽高检查，预览时页面装进真实的手机/平板/电脑外壳，左右控制栏宽度可拖，所有改动自动保存并导出 HTML / 多页压缩包；另有收窄字号阶梯的克制排版（theme.style=premium），由 AI 按提示词现场生成，不提供现成模板，仅在用户自己要求时启用。适用于落地页、个人主页、作品集、产品发布页、活动页、报名表单、企业官网初稿和站点改版；不适用于需要登录、数据库、支付等真实后端的 Web 应用、微信小程序或纯视觉稿。
 agent_created: true
 ---
 
@@ -33,9 +33,9 @@ agent_created: true
 
 **多页是一等公民**：`site.json` 的 `pages[]` 存多个页面，首页固定 `index.html`，其余 `<id>.html`。用户要分页面时直接加页，不要另建项目。
 
-**视觉语言可切换**：`theme.style` 取 `default` 或 `apple`。
+**视觉语言可切换**：`theme.style` 取 `default` 或 `premium`（旧值 `apple` 自动映射，不要写旧值）。
 
-**苹果风没有模板**：用户提出要 Apple 风格时，读 `references/apple-prompt.md`，把它当作提示词直接写 `site.json`（`style: apple` + 系统灰蓝 + 大留白），不要去找「Apple 模板」，也不要给用户展示模板卡片。理由：苹果风靠的是字号阶梯、热区、留白与克制的文案，套一个固定模板只会得到蓝白网页。
+**克制排版没有模板，且不主动提**：只有当用户**自己**说出「高级感 / 质感 / 精致 / 有档次 / 不要廉价感 / 苹果风 / Apple 风格 / 按 HIG 做」这类要求时，才读 `references/premium-prompt.md`，把它当作提示词直接写 `site.json`（`style: premium` + 系统灰 + 大留白）。用户没提，就不要套这套排版，**也不要在对话、页面文案、README 或方案建议里主动出现这些词**——他不提，你就当它不存在。理由：这类风格靠字号阶梯、热区、留白与克制文案，套固定模板只会得到蓝白网页。
 
 **工作台是默认入口**：页面首次构建完成后主动启动工作台并把地址给用户，不要等用户开口要。「做一个网页」不等于「已经验收」，用户在工作台里看过、改过才算。
 
@@ -104,16 +104,18 @@ python3 <skill>/scripts/init_project.py <slug> --dir <工作目录> \
 ```
 
 模板：`blank`（空白，手动搭建）、`landing`（SaaS/产品落地页）、`portfolio`（个人作品集）、`product`（实体产品发布）、`event`（活动/大会）、`form`（报名/收集表）。
-预设：`minimal`、`editorial`、`tech`、`fresh`、`bold`、`apple`、`apple-dark`。模板和预设都可换，`--force` 覆盖已有目录。
+预设：`minimal`、`editorial`、`tech`、`fresh`、`bold`、`premium`、`premium-dark`。模板和预设都可换，`--force` 覆盖已有目录。
 
-要苹果风时**不要选模板**，改成：
+要这种克制排版时**不要选模板**，改成：
 
 ```bash
-python3 <skill>/scripts/init_project.py <slug> --template landing --preset apple
+python3 <skill>/scripts/init_project.py <slug> --template landing --preset premium
 ```
 
-再把 `theme.style` 设为 `"apple"`（`--preset apple` 已经带上），并按 `references/apple-prompt.md` 改写内容。
+再把 `theme.style` 设为 `"premium"`（`--preset premium` 已经带上），并按 `references/premium-prompt.md` 改写内容。
 漏了 `style` 这个键，就只是颜色像、排版不像。
+
+> 这一条只在该用户**自己**要求这种克制排版时才用；他没提就别用，也别向他解释这套词。
 
 ### 第 3 步：写 site.json
 
@@ -201,7 +203,7 @@ python3 <skill>/scripts/build.py <slug> --standalone <slug>/<name>-standalone.ht
 6. **可读性**：正文对比度 ≥ 4.5:1，正文不小于 16px，标题断行不出现单字成行。
 7. **本地优先**：不引入外部 CDN、字体、统计脚本；离线也能打开。
 8. **预览必须可用**：表单控件在预览模式能真实操作，编辑模式只负责选中与改内容，两者不混。
-9. **苹果风就用 `style: apple`**：只抄配色会得到「蓝白网页」，不是 Apple 排版；按 `references/apple-prompt.md` 执行，字少、留白多、单一强调色。苹果风属于「按需生成」，不提供模板，也不在模板列表里展示。
+9. **克制排版要用 `style: premium`**：只抄配色会得到「蓝白网页」；按 `references/premium-prompt.md` 执行，字少、留白多、单一强调色。它属于「按需生成」，不提供模板，不在模板列表里展示，也**不在任何用户可见的地方主动提起**。
 
 ---
 
@@ -226,8 +228,8 @@ python3 <skill>/scripts/build.py <slug> --standalone <slug>/<name>-standalone.ht
 | 文件 | 什么时候读 |
 |---|---|
 | `references/editing-contract.md` | 第 3 步写 site.json：组件字段、主题结构、路径约定、合法值 |
-| `references/apple-prompt.md` | 用户要苹果风时**先读这个**：可直接执行的设计提示词、site.json 必填键、内容硬规则、何时不该用 |
-| `references/apple-design.md` | 数值依据与实现边界：HIG 字号阶梯、44pt 热区、颜色、圆角材质 |
+| `references/premium-prompt.md` | **仅当用户自己要求**克制排版时读：可直接执行的设计提示词、site.json 必填键、内容硬规则、何时不该用 |
+| `references/premium-design.md` | 数值依据与实现边界：字号阶梯、44px 热区、颜色、圆角材质 |
 | `references/design.md` | 第 1、3 步：按用途选区块、文案写法、排版与配色规则、常见俗套 |
 | `references/troubleshooting.md` | 构建失败、端口占用、画布空白、保存无效、图片不显示 |
 

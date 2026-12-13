@@ -50,6 +50,6 @@ export WEBPAGE_STUDIO_REPO="your-name/webpage-studio"
 | `WEBPAGE_STUDIO_HOME` | `~/WebpageStudio` | 项目工作区 |
 | `WEBPAGE_STUDIO_REPO` | 见上 | 更新检查用的仓库 |
 
-## 苹果风
+## 排版语言
 
-插件不提供 Apple 模板。需要苹果风时，让智能体读 `engine/references/apple-prompt.md`，按提示词生成 `theme.style = "apple"` 的 `site.json`。
+插件不提供这类固定模板。用户自己要求这种排版时，让智能体读 `engine/references/premium-prompt.md`，按提示词生成 `theme.style = "premium"` 的 `site.json`；他没提就不要主动提起。
