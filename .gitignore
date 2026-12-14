@@ -28,3 +28,6 @@ index.html
 !engine/assets/workbench/index.html
 about.html
 site.json.tmp
+
+# WorkBuddy asset preview cache
+*.miora
