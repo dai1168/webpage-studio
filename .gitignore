@@ -26,6 +26,7 @@ demo/
 demo-*/
 index.html
 !engine/assets/workbench/index.html
+!docs/index.html
 about.html
 site.json.tmp
 
