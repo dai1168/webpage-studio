@@ -25,10 +25,12 @@ python install.py --yes --write-config path/to/mcp.json  # 顺带合并 MCP 配�
 | `studio_update_page` | 只改某一页的区块 |
 | `studio_list_elements` | 列出可用元素（含自定义元素） |
 | `studio_open_workbench` | 启动可视化工作台并返回地址 |
-| `studio_export` | 导出可分发目录 |
+| `studio_export` | 导出可分发目录，并自动打开预览面板 |
+| `studio_preview` | 供预览面板刷新（应用专用，模型不可见） |
 | `studio_check_update` | 检查 GitHub 上是否有新版本 |
 
-> **导出后立刻预览**：调用 `studio_export` 后会把 `dist/index.html` 的绝对路径和提示一起返回；请智能体马上在对话侧边栏打开这个 HTML 预览（例如 WorkBuddy 里的 `present_files`），不要让用户自己找文件。桌面版中枢开着时，也会在项目更新后自动在右侧预览栏打开最新页面。
+> **导出即在侧边栏预览**：`studio_export` 带有一个 MCP Apps 预览面板（资源 `ui://webpage-studio/export-preview.html`，配套 `studio_preview` 刷新工具）。在支持 MCP Apps 的宿主（WorkBuddy）里调用后，成品页面会自动开在智能体右侧边栏的预览面板里，面板内可刷新、可新标签打开；宿主用本机回环地址上的临时预览服务加载 `dist/`，随 MCP 进程退出而关闭。
+> 在不支持 MCP Apps 的宿主（如 Claude Desktop、Cursor）里，`studio_export` 仍会返回 `dist` 路径、`index.html` 绝对路径与 `previewUrl`；此时请智能体用宿主的预览工具（如 `present_files`）打开 `index`，不要让用户自己找文件。
 
 ## 更新
 

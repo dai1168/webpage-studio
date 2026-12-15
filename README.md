@@ -36,7 +36,7 @@ site.json  ─render──▶  index.html / about.html / …
 
 | 形态 | 适合 | 安装 |
 |---|---|---|
-| **桌面应用** | 独立应用窗口（`WebpageStudio.exe`，不再跑在浏览器窗口里）、多项目管理、一键开工作台、改项目存放位置、导入已有项目、智能体做完任务后侧边栏自动预览 | Windows 双击 `WebpageStudio-Setup-*.exe`（见下方），或解压 `webpage-studio-desktop.zip` 后运行 `python install.py --yes` |
+| **桌面应用** | 独立应用窗口（`WebpageStudio.exe`，不再跑在浏览器窗口里）、多项目管理、一键开工作台、改项目存放位置、导入已有项目、手动打开成品预览 | Windows 双击 `WebpageStudio-Setup-*.exe`（见下方），或解压 `webpage-studio-desktop.zip` 后运行 `python install.py --yes` |
 | **Agent 技能** | 让 AI 生成初稿，你再在工作台里改 | 解压 `webpage-studio-skill.zip` 到 `~/.workbuddy/skills/`，或解压后 `python install.py --yes` |
 | **MCP 插件** | 把建站能力接进 DeepSeek / Claude / Cursor 等 | 解压 `webpage-studio-deepseek.zip` 后 `python install.py --yes [--write-config mcp.json]` |
 
@@ -61,7 +61,7 @@ site.json  ─render──▶  index.html / about.html / …
 - **独立桌面窗口**：双击后是 `WebpageStudio.exe` 自己的窗口、图标和任务栏项（基于系统自带的 WebView2，不经过 Edge/Chrome 的标签页与地址栏）；关闭窗口会同时结束本地服务，重复双击只会唤起已有窗口。系统缺少 WebView2 时会自动回退到默认浏览器。
 - **项目位置可改**：「我的项目 → 项目位置」里选个文件夹就行；可勾选把现有项目一起移过去（不勾选则只切换位置）。改动会同步到启动脚本、快捷方式和智能体的 MCP 配置，桌面版与智能体始终用同一个项目目录，不会出现「智能体建了项目但桌面里看不到」。
 - **导入已有项目**：「导入项目」选择一个含 `site.json` 的项目文件夹，或一个装着多个项目的上级文件夹，会复制进当前项目位置（重名自动加后缀，原文件夹不动）。
-- **侧边栏预览**：项目列表里点「预览」在右侧打开成品页面；打开应用时自动展示最近改动的项目。用 MCP 完成一次生成或修改后，桌面版检测到更新会自动在侧边栏打开并刷新该项目的预览。
+- **应用内预览**：项目列表里点「预览」在右侧打开成品页面（按需重新构建）。侧边栏里的自动预览属于智能体窗口：用 MCP 插件的 `studio_export` 导出后，页面会在支持 MCP Apps 的智能体右侧栏里直接打开，桌面版只负责项目列表自动刷新。
 - **应用内提示与一键更新**：所有提示（更新、卸载、移除项目、连接 MCP、更改位置、导入）都是应用内对话框；有新版本点「立即更新」自动下载、覆盖并重启应用。
 - **MCP 自动配置**：安装时写入 `mcp-config.json` 并合并到 WorkBuddy（一定）以及检测到的 Cursor / Claude Desktop；标题栏 MCP 徽标显示连接状态，未连接时点开可一键写入。
 
@@ -107,7 +107,7 @@ python install.py --yes                          # 桌面中枢 + MCP 插件
 python install.py --yes --write-config mcp.json  # 顺手把 MCP 配置写进客户端
 ```
 
-装上之后，可以让智能体直接调用 `studio_*` 工具建站，也可以对它说「做一个……的落地页」，再打开工作台微调。导出后智能体会立刻在侧边栏打开预览，不用自己找文件。MCP 细节见 [`plugin/README.md`](plugin/README.md)。
+装上之后，可以让智能体直接调用 `studio_*` 工具建站，也可以对它说「做一个……的落地页」，再打开工作台微调。导出后页面会直接在智能体的右侧边栏预览面板里打开（其他宿主由智能体用 `present_files` 打开），不用自己找文件。MCP 细节见 [`plugin/README.md`](plugin/README.md)。
 
 ## 排版语言
 
@@ -220,7 +220,7 @@ site.json  ─render──▶  index.html / about.html / …
 
 | Edition | Best for | Install |
 |---|---|---|
-| **Desktop app** | Its own window (`WebpageStudio.exe`, not a browser window), multi-project management, one-click workbench, changeable project folder, project import, automatic sidebar preview after an agent finishes a task | Double-click `WebpageStudio-Setup-*.exe` on Windows (see below), or unzip `webpage-studio-desktop.zip` and run `python install.py --yes` |
+| **Desktop app** | Its own window (`WebpageStudio.exe`, not a browser window), multi-project management, one-click workbench, changeable project folder, project import, on-demand preview | Double-click `WebpageStudio-Setup-*.exe` on Windows (see below), or unzip `webpage-studio-desktop.zip` and run `python install.py --yes` |
 | **Agent Skill** | Let AI draft the page, then refine it in the workbench | Unzip `webpage-studio-skill.zip` into `~/.workbuddy/skills/`, or run `python install.py --yes` after unzipping |
 | **MCP plugin** | Bringing site-building into DeepSeek / Claude / Cursor and other MCP clients | Unzip `webpage-studio-deepseek.zip` and run `python install.py --yes [--write-config mcp.json]` |
 
@@ -245,7 +245,7 @@ All three share the same `engine/`; every installer supports `--yes`, so an agen
 - **Standalone desktop window**: double-clicking launches `WebpageStudio.exe` with its own icon and taskbar entry (hosted on the system WebView2 runtime — no browser tabs or address bar). Closing the window stops the local server it started, and launching it again focuses the existing window. If WebView2 is unavailable it falls back to the default browser.
 - **Changeable project folder**: "My projects → Project location" lets you pick another folder; optionally move existing projects there. Launchers, shortcuts and the agent's MCP config are updated together so the desktop app and your agent always share the same workspace — no more "the agent created a project but the desktop app can't see it".
 - **Import projects**: pick a project folder containing `site.json` (or a parent folder with several projects); it is copied into the current workspace (names are deduplicated, the original folder is untouched).
-- **Sidebar preview**: click "Preview" on a project to open the built site in a right-hand panel; when the app starts it previews the most recently changed project. After an agent finishes a task over MCP, the app notices the change and opens/refreshes that project's preview automatically.
+- **In-app preview**: click "Preview" on a project to open the built site in a right-hand panel (rebuilt on demand). The automatic sidebar preview lives in the agent window: after building through the MCP plugin, `studio_export` opens the finished page in the agent's right-hand preview panel on hosts that support MCP Apps; the desktop app only keeps its project list fresh.
 - **In-app dialogs and one-click updates**: every prompt (update, uninstall, remove project, connect MCP, change location, import) is an in-app dialog. When an update exists, "Update now" downloads, installs and restarts the app by itself.
 - **Automatic MCP setup**: setup writes `mcp-config.json` and merges the server into WorkBuddy (always) plus Cursor / Claude Desktop when detected; the MCP badge in the header shows connection status and can write the config with one click.
 
@@ -283,7 +283,7 @@ python install.py --yes                          # desktop hub + MCP plugin
 python install.py --yes --write-config mcp.json  # also merge into a client's MCP config
 ```
 
-After that, your agent can call the `studio_*` tools directly, or you can just say "build me a landing page for …" and then fine-tune it in the workbench. After exporting, the agent opens the preview in the sidebar right away — no hunting for files. See [`plugin/README.md`](plugin/README.md) for MCP details.
+After that, your agent can call the `studio_*` tools directly, or you can just say "build me a landing page for …" and then fine-tune it in the workbench. After exporting, the finished page opens right in the agent's side preview panel (other hosts get it via `present_files`) — no hunting for files. See [`plugin/README.md`](plugin/README.md) for MCP details.
 
 ### Updates
 

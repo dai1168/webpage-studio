@@ -46,7 +46,7 @@ agent_created: true
 
 **工作台是默认入口**：页面首次构建完成后主动启动工作台并把地址给用户，不要等用户开口要。「做一个网页」不等于「已经验收」，用户在工作台里看过、改过才算。
 
-**做完就在侧边栏打开预览**：每完成一次生成或修改并导出（`build.py --export` / MCP `studio_export`），**立刻把 `dist/index.html`（或单文件 HTML）在对话侧边栏的预览里打开**（如调用 `present_files` 展示该 HTML 文件，或直接给出工作台地址），不要只丢一个路径让用户自己去找。桌面版中枢会在项目更新后自动在右侧预览栏打开最新页面。
+**做完就在侧边栏打开预览**：每完成一次生成或修改并导出（`build.py --export` / MCP `studio_export`），**立刻在智能体对话的右侧边栏打开预览**：MCP `studio_export` 在支持 MCP Apps 的宿主（WorkBuddy）里会自动把预览面板开到右侧，此时不要再重复调用 `present_files`；其他宿主（Claude Desktop、Cursor 等）则调用 `present_files` 打开 `dist/index.html`（或单文件 HTML），不要只丢一个路径让用户自己去找。桌面应用窗口不负责自动预览。
 
 ---
 
@@ -182,7 +182,7 @@ python3 <skill>/scripts/build.py <slug> --standalone <slug>/<name>-standalone.ht
 
 单文件 HTML 会把本地图片转成 base64，双击即可打开，也可以直接发给别人或上传到任意静态托管。
 
-**交付即预览**：导出完成后立刻在侧边栏打开预览（`present_files` 打开 `dist/index.html` 或单文件 HTML），再补上说明：项目路径、`site.json` 可继续编辑、如何重新打开工作台、图片与素材来源。需要公开链接时，加载 `sites` 技能把项目目录发布；不要自己起公网服务。
+**交付即预览**：导出完成后立刻在智能体侧边栏打开预览（WorkBuddy 里 MCP `studio_export` 已自动打开面板；其他宿主用 `present_files` 打开 `dist/index.html` 或单文件 HTML），再补上说明：项目路径、`site.json` 可继续编辑、如何重新打开工作台、图片与素材来源。需要公开链接时，加载 `sites` 技能把项目目录发布；不要自己起公网服务。
 
 ---
 

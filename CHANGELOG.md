@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.0
+
+- 导出后的侧边栏预览改到智能体窗口里：`studio_export` 现在带有 MCP Apps 预览面板（独立循环预览服务 + `studio_preview` 刷新），在支持 MCP Apps 的宿主（如 WorkBuddy）里调用导出后，成品页面会自动出现在右侧边栏；其他宿主仍按返回的 `index` 路径用 `present_files` 打开。
+- 桌面应用不再在项目变化时自动弹出预览（侧边栏预览属于智能体窗口）：项目列表仍会自动刷新，页面预览保留为每个项目的「预览」按钮手动打开。
+- 修复 `plugin/mcp_server.py` 在非 WorkBuddy 客户端下 `protocolVersion` 固定写死的问题，改为协商回显。
+
 ## 2.4.1
 
 - 修复 `Start Webpage Studio.cmd` 里的目录切换写成了字面量 `%%~dp0`，导致备用启动脚本找不到 `WebpageStudio.exe` 的问题。

@@ -1346,8 +1346,10 @@ $('#pvClose').addEventListener('click', closePreview);
 $('#pvRefresh').addEventListener('click', () => { if (previewName) openPreview(previewName, { fresh: true }); });
 $('#pvOpen').addEventListener('click', () => { if (previewName) window.open('/preview/' + encodeURIComponent(previewName) + '/', '_blank'); });
 
-/* After the agent finishes a task through MCP (it edits site.json), refresh
-   the list and open the changed project directly in the preview sidebar. */
+/* After the agent finishes a task through MCP (it edits site.json), keep the
+   project list fresh. The live preview of an agent task belongs to the agent
+   window's own right sidebar, not to this window: here it only opens when the
+   user clicks 预览. */
 let seenProjects = null;
 let pollingProjects = false;
 async function pollProjects() {
@@ -1359,15 +1361,11 @@ async function pollProjects() {
     const cur = {};
     list.forEach((p) => { cur[p.name] = p.mtime; });
     if (seenProjects) {
-      let changed = null;
+      let changed = false;
       for (const p of list) {
-        if (!(p.name in seenProjects) || seenProjects[p.name] !== p.mtime) changed = p;
+        if (!(p.name in seenProjects) || seenProjects[p.name] !== p.mtime) changed = true;
       }
-      if (changed) {
-        await load();
-        if ($('#studioWrap').hidden) openPreview(changed.name, { fresh: true });
-        toast('检测到更新：' + changed.title + '，已在侧边栏打开预览');
-      }
+      if (changed) await load();
     }
     seenProjects = cur;
   } catch (e) { /* server restarting */ }
@@ -1573,14 +1571,13 @@ if (deepProject) {
     body: JSON.stringify({ name: deepProject }) })
     .then((r) => r.json()).then((d) => { if (d.ok) openStudio(d.url); });
 } else {
-  // Show the most recently changed project (e.g. one an agent just built)
-  // straight away in the preview sidebar.
+  // Only warm the project list; preview stays user-triggered (the agent's own
+  // sidebar shows the live preview of whatever the agent just built).
   load().then((list) => {
     if (!seenProjects) {
       seenProjects = {};
       (list || []).forEach((p) => { seenProjects[p.name] = p.mtime; });
     }
-    if ((list || []).length && previewName === null) openPreview(list[0].name, {});
   });
 }
 </script></body></html>"""
