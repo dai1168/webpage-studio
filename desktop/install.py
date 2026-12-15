@@ -164,7 +164,7 @@ def write_launchers(dest, workspace, python=None):
     if os.name == "nt":
         with open(os.path.join(dest, "Start Webpage Studio.cmd"), "w", encoding="utf-8") as fh:
             if os.path.isfile(native):
-                fh.write('@echo off\r\ncd /d "%%~dp0"\r\nstart "" "WebpageStudio.exe"\r\n')
+                fh.write('@echo off\r\ncd /d "%~dp0"\r\nstart "" "WebpageStudio.exe"\r\n')
             else:
                 fh.write('@echo off\r\ncd /d "%%~dp0"\r\n"%s" "%s" %s\r\n' % (python, hub, args))
     else:

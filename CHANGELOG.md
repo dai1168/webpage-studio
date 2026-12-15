@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.1
+
+- 修复 `Start Webpage Studio.cmd` 里的目录切换写成了字面量 `%%~dp0`，导致备用启动脚本找不到 `WebpageStudio.exe` 的问题。
+
 ## 2.4.0
 
 - 桌面版改为独立应用窗口：新增原生启动器 `WebpageStudio.exe`（Win32 + 系统自带 WebView2），双击后是自己的窗口、图标和任务栏项，不再通过 Edge/Chrome 的浏览器窗口打开；关闭窗口会同时结束由它启动的本地服务，重复启动只会唤起已有窗口。系统缺少 WebView2 或页面超时未加载时自动回退到默认浏览器，不影响使用。
