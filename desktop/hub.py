@@ -440,7 +440,23 @@ def _apply_update(result, asset):
             else:
                 _set_job(phase="downloading", message="正在下载 v%s…" % latest)
 
-        download(asset["url"], zip_path, timeout=120, progress=on_progress)
+        # GitHub asset downloads can be slow or flaky; retry a few times
+        # before giving up so a transient 502/timeout does not fail the update.
+        last_exc = None
+        for attempt in range(1, 4):
+            try:
+                if attempt > 1:
+                    _set_job(phase="downloading", percent=0,
+                             message="下载中断，正在重试（第 %d 次）…" % attempt)
+                download(asset["url"], zip_path, timeout=30, progress=on_progress)
+                last_exc = None
+                break
+            except Exception as exc:  # noqa: BLE001
+                last_exc = exc
+                if attempt < 3:
+                    time.sleep(1.5 * attempt)
+        if last_exc is not None:
+            raise last_exc
 
         _set_job(phase="extracting", percent=99, message="正在校验更新包…")
         pkg = os.path.join(tmpdir, "pkg")
