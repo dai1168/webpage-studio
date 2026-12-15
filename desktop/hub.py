@@ -400,9 +400,10 @@ def start_update():
     """Kick off a background update. Returns the job snapshot or an error."""
     if UPDATE_JOB.get("running"):
         return {"ok": True, "job": dict(UPDATE_JOB)}
-    result = UPDATE["result"]
-    if not (isinstance(result, dict) and result.get("ok") and result.get("hasUpdate")):
-        result = check_update(force=True)
+    # Never apply what the 6h cache remembers: always resolve the latest
+    # release again so a just-published version is picked up (and an older
+    # cached one can never overwrite a newer install).
+    result = check_update(force=True)
     if not (isinstance(result, dict) and result.get("ok")):
         return {"ok": False, "error": "检查更新失败：%s" % ((result or {}).get("error") or "网络不可用")}
     if not result.get("hasUpdate"):
@@ -1040,10 +1041,9 @@ $('#ok').addEventListener('click', async () => {
 $('#pname').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#ok').click(); } });
 
 /* ---------- header buttons ---------- */
-$('#upd').addEventListener('click', () => {
-  if (lastUpdate && lastUpdate.ok && lastUpdate.hasUpdate) openUpdateDialog(lastUpdate);
-  else checkUpdate(true);
-});
+// Always force-refresh on click: the 6h release cache may still point at an
+// older release than the one that is actually latest right now.
+$('#upd').addEventListener('click', () => checkUpdate(true));
 $('#mcpPill').addEventListener('click', () => openMcpDialog());
 $('#mcpConnect').addEventListener('click', () => openMcpDialog());
 $('#uninst').addEventListener('click', () => {
