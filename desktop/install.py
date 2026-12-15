@@ -109,16 +109,20 @@ def embedded_python(dest):
     after setup finishes, so the runtime has to move into the install dir.
     """
     src = os.environ.get("WEBPAGE_STUDIO_PYTHON")
+    target = os.path.join(dest, "python")
+    target_exe = os.path.join(target, "python.exe")
+    # Reinstall / self-upgrade over an existing install keeps its bundled
+    # runtime; otherwise launchers, shortcuts and the MCP config would end up
+    # pointing at whatever python happened to run install.py (possibly a
+    # temporary one from an extracted package).
+    if os.path.isfile(target_exe):
+        return target_exe
     if not src:
         return None
     src = os.path.abspath(src)
     exe = os.path.join(src, "python.exe")
     if not os.path.isfile(exe):
         return None
-    target = os.path.join(dest, "python")
-    target_exe = os.path.join(target, "python.exe")
-    if os.path.isfile(target_exe):
-        return target_exe
     os.makedirs(target, exist_ok=True)
     for name in os.listdir(src):
         s = os.path.join(src, name)
