@@ -1,0 +1,53 @@
+name: 问题反馈
+description: 使用中遇到报错、界面异常或安装失败
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！项目还在早期测试阶段，描述越具体越容易定位。提交前可以先搜一下已有 Issue；如果是使用感受或想法，欢迎到 Discussions 聊。
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: 标题栏、更新日志或 engine/VERSION 里的版本号
+      placeholder: "2.2.20"
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: 使用方式
+      options:
+        - 桌面应用（Windows 安装包）
+        - Agent 技能
+        - MCP 插件
+        - 命令行
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么
+      description: 你期望的结果，和实际发生的情况
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开……
+        2. 点击……
+        3. 看到……
+  - type: input
+    id: env
+    attributes:
+      label: 环境
+      placeholder: "Windows 11 / Python 3.12 / 浏览器版本 / 智能体名称"
+  - type: textarea
+    id: logs
+    attributes:
+      label: 截图或日志（可选）
+      description: 安装日志、控制台报错或截图都可以直接贴在这里

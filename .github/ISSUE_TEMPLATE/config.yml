@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 反馈与讨论
+    url: https://github.com/dai1168/webpage-studio/discussions
+    about: 使用感受、想法、测试期反馈、晒成品，欢迎到这里聊
+  - name: 常见问题
+    url: https://dai1168.github.io/webpage-studio/#faq
+    about: 安装提示、命令行用法、数据存在哪等常见问题

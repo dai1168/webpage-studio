@@ -1,0 +1,26 @@
+name: 功能建议
+description: 想要的能力、觉得别扭的地方
+title: "[Idea] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        不一定要写得很完整——哪怕只是一句「我用它做 XX 时卡住了」也很有价值。
+  - type: textarea
+    id: need
+    attributes:
+      label: 你想完成什么
+      description: 先说场景和目标，再说功能
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: 现在怎么绕过
+      description: 目前有没有替代做法，或者为什么做不了
+  - type: input
+    id: mode
+    attributes:
+      label: 你主要用哪种方式
+      placeholder: "桌面应用 / Agent 技能 / MCP 插件 / 命令行"
