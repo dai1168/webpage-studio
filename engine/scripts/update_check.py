@@ -196,18 +196,33 @@ def pick_asset(result, kind="desktop"):
     return None
 
 
-def download(url, dest, timeout=60):
-    """Download a release asset to dest. Returns the path."""
+def download(url, dest, timeout=60, progress=None):
+    """Download a release asset to dest. Returns the path.
+
+    `progress`, when given, is called as progress(done_bytes, total_bytes);
+    total_bytes is 0 when the server sends no Content-Length.
+    """
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     parent = os.path.dirname(os.path.abspath(dest))
     if parent and not os.path.isdir(parent):
         os.makedirs(parent)
     with urllib.request.urlopen(req, timeout=timeout) as resp, open(dest, "wb") as fh:
+        try:
+            total = int(resp.headers.get("Content-Length") or 0)
+        except (TypeError, ValueError):
+            total = 0
+        done = 0
         while True:
             chunk = resp.read(64 * 1024)
             if not chunk:
                 break
             fh.write(chunk)
+            done += len(chunk)
+            if progress:
+                try:
+                    progress(done, total)
+                except Exception:
+                    pass
     return dest
 
 

@@ -189,8 +189,13 @@ def launch_app(dest):
                               os.path.join(dest, "workspace")], cwd=dest)
             return True
         import ctypes
-        params = '"%s" --open --workspace "%s"' % (
-            hub, os.path.join(dest, "workspace"))
+        workspace = os.path.join(dest, "workspace")
+        try:
+            with open(os.path.join(dest, ".workspace"), encoding="utf-8") as fh:
+                workspace = fh.read().strip() or workspace
+        except OSError:
+            pass
+        params = '"%s" --open --workspace "%s"' % (hub, workspace)
         rc = ctypes.windll.shell32.ShellExecuteW(None, "open", py, params, dest, 1)
         return rc > 32
     except Exception:
@@ -294,10 +299,11 @@ if __name__ == "__main__":
         print("target=%s" % target)
         launched = launch_app(target)
         print("launched=%s" % launched)
+        mcp_note = ("\n已自动为智能体写入 MCP 配置。" if os.path.isfile(os.path.join(target, ".mcp-configured")) else "")
         alert("Webpage Studio",
-              "安装完成，应用已启动。\n\n位置：%s" % target
+              "安装完成，应用已启动。\n\n位置：%s%s" % (target, mcp_note)
               if launched else
-              "安装完成。\n\n位置：%s\n\n如未出现窗口，请双击该目录里的 “Start Webpage Studio.cmd” 启动。" % target)
+              "安装完成。\n\n位置：%s%s\n\n如未出现窗口，请双击该目录里的 “Start Webpage Studio.cmd” 启动。" % (target, mcp_note))
     else:
         alert("Webpage Studio",
               "安装没有完成（错误码 %s）。\n\n日志：%s" % (code, log_path))

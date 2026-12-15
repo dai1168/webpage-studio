@@ -99,6 +99,14 @@ def main():
     for path in removed:
         print("  已移除快捷方式: %s" % path)
 
+    try:
+        import mcp_setup
+        for item in mcp_setup.remove(os.path.join(dest, "mcp_server.py")):
+            if item.get("removed"):
+                print("  已清理 MCP 配置: %s" % item["path"])
+    except Exception as exc:  # never block uninstall on config cleanup
+        print("  MCP 配置未清理: %s" % exc)
+
     targets = [dest]
     if args.remove_projects:
         targets.append(workspace)

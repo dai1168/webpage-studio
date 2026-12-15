@@ -76,7 +76,7 @@ def build_skill():
 def build_desktop():
     pkg = os.path.join(STAGE, "webpage-studio-desktop")
     os.makedirs(pkg)
-    for name in ("hub.py", "install.py", "uninstall.py"):
+    for name in ("hub.py", "install.py", "uninstall.py", "mcp_setup.py"):
         src = os.path.join(ROOT, "desktop", name)
         if os.path.isfile(src):
             shutil.copy(src, pkg)

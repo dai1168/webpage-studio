@@ -16,6 +16,13 @@ agent_created: true
 
 **三个发行版**：桌面应用（项目中枢 + MCP）、Agent 技能（本目录）、DeepSeek/MCP 插件。三者共用同一引擎，安装脚本都支持 `--yes` 非交互执行。
 
+**安装前先问用户（必做）**：当用户让你「安装这个项目 / 装一下 webpage-studio」而它还没装时，**先问清楚要桌面版还是 Skill 版**，并把两个版本的特点各用一句话列出来，不要替用户默认选择；用户已经明确指定过版本才跳过这一问。完整步骤与验证方法见仓库根目录的 `INSTALL.md`。
+
+| 选择 | 特点 | 怎么装 |
+|---|---|---|
+| **桌面版** | 自带运行环境，Windows 双击安装包即用；有独立窗口、模板与项目管理，装完自动写好 MCP 配置，应用内可一键更新和卸载；不需要 Python | 下载 `WebpageStudio-Setup-*.exe`，或解压 `webpage-studio-desktop.zip` 后 `python install.py --yes` |
+| **Skill 版** | 一个文件夹就是技能，放进技能目录即用，不占空间、不动系统；需要本机有 Python 3.8+；无独立窗口，通过智能体 + 浏览器工作台使用 | 解压 `webpage-studio-skill.zip` 到 `~/.workbuddy/skills/`，或解压后 `python install.py --yes` |
+
 ---
 
 ## 适用范围

@@ -15,6 +15,8 @@ import re
 import socket
 import subprocess
 import sys
+import tempfile
+import threading
 import time
 
 APP = os.path.dirname(os.path.abspath(__file__))
@@ -22,7 +24,20 @@ ENGINE = os.path.join(APP, "engine")
 SCRIPTS = os.path.join(ENGINE, "scripts")
 sys.path.insert(0, SCRIPTS)
 
-WORKSPACE = os.environ.get("WEBPAGE_STUDIO_HOME") or os.path.join(os.path.expanduser("~"), "WebpageStudio")
+
+def _workspace_arg():
+    argv = sys.argv[1:]
+    for i, item in enumerate(argv):
+        if item == "--workspace" and i + 1 < len(argv):
+            return os.path.abspath(os.path.expanduser(argv[i + 1]))
+        if item.startswith("--workspace="):
+            return os.path.abspath(os.path.expanduser(item.split("=", 1)[1]))
+    return None
+
+
+WORKSPACE = (_workspace_arg()
+             or os.environ.get("WEBPAGE_STUDIO_HOME")
+             or os.path.join(os.path.expanduser("~"), "WebpageStudio"))
 
 from studio.render import load_elements, normalize, render_page, load_site  # noqa: E402
 from studio.schema import public_schema  # noqa: E402
@@ -34,6 +49,30 @@ try:
 except Exception:  # pragma: no cover
     check_release = None
     current_version = lambda: "0.0.0"  # noqa: E731
+
+# The desktop hub shows "MCP 已连接" once a client has actually spawned this
+# server. A tiny heartbeat in the temp dir is all it takes; the hub treats it
+# as stale after ~45s, which also covers a forcefully killed process.
+HEARTBEAT_PATH = os.path.join(tempfile.gettempdir(), "webpage-studio-mcp-state.json")
+
+
+def heartbeat(remove=False):
+    try:
+        if remove:
+            with open(HEARTBEAT_PATH, "r", encoding="utf-8") as fh:
+                current = json.load(fh)
+            if int(current.get("pid") or 0) != os.getpid():
+                return
+            os.remove(HEARTBEAT_PATH)
+            return
+        payload = {"pid": os.getpid(), "ts": time.time(),
+                   "version": current_version(), "workspace": WORKSPACE}
+        tmp = HEARTBEAT_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh)
+        os.replace(tmp, HEARTBEAT_PATH)
+    except Exception:
+        pass
 
 TOOLS = [
     {
@@ -313,37 +352,48 @@ def respond(msg_id, result=None, error=None):
 
 
 def main():
-    for line in sys.stdin:
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            msg = json.loads(line)
-        except ValueError:
-            continue
-        method = msg.get("method")
-        msg_id = msg.get("id")
-        if method == "initialize":
-            respond(msg_id, {
-                "protocolVersion": "2024-11-05",
-                "capabilities": {"tools": {}},
-                "serverInfo": {"name": "webpage-studio", "version": current_version()},
-            })
-        elif method == "notifications/initialized":
-            continue
-        elif method == "tools/list":
-            respond(msg_id, {"tools": TOOLS})
-        elif method == "tools/call":
-            params = msg.get("params") or {}
+    heartbeat()
+
+    def _tick():
+        while True:
+            time.sleep(15)
+            heartbeat()
+
+    threading.Thread(target=_tick, daemon=True).start()
+    try:
+        for line in sys.stdin:
+            line = line.strip()
+            if not line:
+                continue
             try:
-                result = call_tool(params.get("name"), params.get("arguments") or {})
-                respond(msg_id, {"content": [{"type": "text", "text": json.dumps(result, ensure_ascii=False)}],
-                                 "isError": False})
-            except Exception as exc:
-                respond(msg_id, {"content": [{"type": "text", "text": "%s: %s" % (type(exc).__name__, exc)}],
-                                 "isError": True})
-        elif msg_id is not None:
-            respond(msg_id, error="method not found: %s" % method)
+                msg = json.loads(line)
+            except ValueError:
+                continue
+            method = msg.get("method")
+            msg_id = msg.get("id")
+            if method == "initialize":
+                respond(msg_id, {
+                    "protocolVersion": "2024-11-05",
+                    "capabilities": {"tools": {}},
+                    "serverInfo": {"name": "webpage-studio", "version": current_version()},
+                })
+            elif method == "notifications/initialized":
+                continue
+            elif method == "tools/list":
+                respond(msg_id, {"tools": TOOLS})
+            elif method == "tools/call":
+                params = msg.get("params") or {}
+                try:
+                    result = call_tool(params.get("name"), params.get("arguments") or {})
+                    respond(msg_id, {"content": [{"type": "text", "text": json.dumps(result, ensure_ascii=False)}],
+                                     "isError": False})
+                except Exception as exc:
+                    respond(msg_id, {"content": [{"type": "text", "text": "%s: %s" % (type(exc).__name__, exc)}],
+                                     "isError": True})
+            elif msg_id is not None:
+                respond(msg_id, error="method not found: %s" % method)
+    finally:
+        heartbeat(remove=True)
 
 
 if __name__ == "__main__":

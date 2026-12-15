@@ -11,6 +11,7 @@ uses only the Python standard library.
 """
 
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -254,6 +255,45 @@ def merge_copy(src, dest):
             shutil.copy2(os.path.join(root, name), os.path.join(target_dir, name))
     return dest
 
+def write_mcp_files(dest, python, workspace, configure_clients=True):
+    """Write <dest>/mcp-config.json and merge the entry into detected clients.
+
+    Desktop installs configure MCP automatically so an agent can drive the
+    same workspace without the user copying JSON by hand. Files that are not
+    valid JSON, or belong to apps that are not installed, are left alone.
+    """
+    mcp_path = os.path.join(dest, "mcp_server.py")
+    try:
+        import mcp_setup
+    except Exception as exc:  # pragma: no cover - mcp_setup ships with desktop
+        print("mcp:       helper missing (%s)" % exc)
+        return []
+    try:
+        with open(os.path.join(dest, "mcp-config.json"), "w", encoding="utf-8", newline="\n") as fh:
+            json.dump({"mcpServers": {"webpage-studio": mcp_setup.entry(python, mcp_path, workspace)}},
+                      fh, ensure_ascii=False, indent=2)
+            fh.write("\n")
+    except OSError as exc:
+        print("mcp:       could not write mcp-config.json (%s)" % exc)
+    if not configure_clients:
+        print("mcp:       skipped client configs (--no-mcp)")
+        return []
+    results = mcp_setup.configure(python, mcp_path, workspace)
+    for item in results:
+        if item["ok"]:
+            print("mcp:       %s <- %s%s" % (item["label"], item["path"],
+                                             " (new file)" if item["created"] else ""))
+        else:
+            print("mcp:       %s skipped: %s" % (item["label"], item["error"]))
+    if any(item["ok"] for item in results):
+        try:
+            with open(os.path.join(dest, ".mcp-configured"), "w", encoding="utf-8") as fh:
+                fh.write("%d" % sum(1 for item in results if item["ok"]))
+        except OSError:
+            pass
+    return results
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dest", default=default_dest())
@@ -264,6 +304,7 @@ def main():
     ap.add_argument("--upgrade", action="store_true", help="download the latest release and reinstall")
     ap.add_argument("--repo", default=None, help="owner/name, defaults to WEBPAGE_STUDIO_REPO")
     ap.add_argument("--no-shortcuts", action="store_true", help="skip desktop / start menu shortcuts")
+    ap.add_argument("--no-mcp", action="store_true", help="do not write MCP config for local clients")
     args = ap.parse_args()
 
     if args.check_update:
@@ -294,14 +335,22 @@ def main():
 
     os.makedirs(workspace, exist_ok=True)
     python = embedded_python(dest) or sys.executable
+    try:
+        with open(os.path.join(dest, ".workspace"), "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(workspace + "\n")
+    except OSError:
+        pass
     write_launchers(dest, workspace, python)
     made = [] if args.no_shortcuts else create_shortcuts(dest, python, workspace)
+    mcp_results = write_mcp_files(dest, python, workspace, configure_clients=not args.no_mcp)
     print("workspace: %s" % workspace)
     print("start:     %s" % ("Start Webpage Studio.cmd" if os.name == "nt" else "start.sh"))
     for lnk in made:
         print("shortcut:  %s" % lnk)
     print("manual:    %s %s --open" % (python, os.path.join(dest, "hub.py")))
-    print("agent:     %s %s" % (python, os.path.join(dest, "mcp_server.py")))
+    print("agent:     %s %s --workspace %s" % (python, os.path.join(dest, "mcp_server.py"), workspace))
+    print("mcp:       %s" % ("wrote %d client config(s)" % sum(1 for r in mcp_results if r["ok"])
+                             if mcp_results else "see mcp-config.json next to the app"))
 
 
 if __name__ == "__main__":

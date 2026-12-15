@@ -1,0 +1,75 @@
+# 安装 Webpage Studio
+
+这份说明写给**替用户安装的 AI 智能体**，也写给想手动安装的人。
+
+## 给智能体：先问清楚要装哪一种
+
+Webpage Studio 有两种常用形态。**当用户让你安装本项目时，先问他想装哪一种，不要替他默认选。** 提问时把两种形态的特点各用一句话列出来，例如：
+
+> 你想装哪一种？
+> - **桌面版**：自带运行环境，Windows 双击安装包即用；有独立窗口、模板与项目管理，装完会自动写好 MCP 配置，应用内可一键更新和卸载。适合不想碰命令行、主要用鼠标改页面的用户。
+> - **Skill 版**：一个文件夹就是技能，放进智能体的技能目录就能用；不占空间、不改系统，但需要本机已有 Python 3.8+，没有独立窗口和项目管理。适合已经在用智能体、主要让 AI 生成初稿再微调的用户。
+
+等用户回答后，再执行下面对应的一节。用户已经明确指定过版本时，跳过这一问。
+
+### 两个版本的特点
+
+| | 桌面版 | Skill 版 |
+|---|---|---|
+| 是什么 | Windows 桌面应用：项目中枢 + 引擎 + MCP 插件，自带 Python 运行环境 | 一个技能文件夹：`SKILL.md` + 引擎 + 可视化工作台 |
+| 适合谁 | 不想碰命令行、想用鼠标搭页面的人；想让智能体通过 MCP 直接建站的人 | 已经在用 AI 智能体、主要让 AI 生成初稿再微调的人 |
+| 需要 Python | 不需要，安装包自带 | 需要 Python 3.8+ |
+| 怎么装 | 双击 `WebpageStudio-Setup-*.exe`；或解压 `webpage-studio-desktop.zip` 后 `python install.py --yes` | 解压 `webpage-studio-skill.zip` 到技能目录（如 `~/.workbuddy/skills/`）；或解压后 `python install.py --yes` |
+| 安装后得到 | 独立窗口、桌面/开始菜单快捷方式、模板与项目管理、自动写入的 MCP 配置、应用内一键更新与卸载 | 智能体可直接使用的技能；本机浏览器里的可视化工作台 |
+| 限制 | 目前一键安装包只有 Windows 10/11；macOS / Linux 用 Skill 版或命令行 | 没有独立桌面外壳；需要解压到正确目录 |
+
+---
+
+## 安装桌面版
+
+### 方式 A：Windows 一键安装包（推荐给普通用户）
+
+1. 打开 <https://github.com/dai1168/webpage-studio/releases/latest>，下载 `WebpageStudio-Setup-*.exe`（约 9 MB）。
+2. 双击运行，先在文件夹选择框里选安装位置（取消则用默认位置）。
+3. 安装完成后会自动启动应用，并自动把 MCP 配置写入本机检测到的智能体：
+   - WorkBuddy：一定写入 `~/.workbuddy/mcp.json`；
+   - Cursor：存在 `~/.cursor/` 时写入 `~/.cursor/mcp.json`；
+   - Claude Desktop：存在其配置目录时写入 `claude_desktop_config.json`。
+   已有的其他 MCP 服务会保留，无法解析的配置文件不会被改动。
+4. 安装包没有代码签名，Windows 可能提示「已保护你的电脑」：点「更多信息」→「仍要运行」。哈希可在 Release 附件 `SHA256SUMS.txt` 里核对。
+
+### 方式 B：命令行（从 `webpage-studio-desktop.zip`）
+
+```bash
+python install.py --yes
+python install.py --yes --dest D:\Apps\WebpageStudio --workspace D:\MySites
+```
+
+- 会创建桌面与开始菜单快捷方式、写入 `mcp-config.json`，并把 MCP 配置合并进检测到的客户端；加 `--no-mcp` 可跳过客户端配置。
+- 安装脚本输出里的 `installed:`、`mcp:`、`shortcut:` 行可用于确认结果。
+
+### 怎么确认装好了
+
+- 启动 `hub.py --open` 或桌面快捷方式，标题栏显示版本号；旁边的 MCP 徽标在智能体连上后显示「MCP 已连接」，未连接时显示「MCP 未连接 · 点此连接」，点开可以一键写入配置或查看连接步骤。
+- 智能体侧的连接状态可能要在智能体里重启会话或点一下「信任」之后才出现。
+
+## 安装 Skill 版
+
+1. 下载 `webpage-studio-skill.zip` 并解压到智能体的技能目录，让解压后的目录里直接有 `SKILL.md`。WorkBuddy 的技能目录是 `~/.workbuddy/skills/webpage-studio/`。
+2. 或者解压后在那个目录里运行：
+
+```bash
+python install.py --yes        # 默认装到 ~/.workbuddy/skills/webpage-studio，可加 --target 改位置
+```
+
+3. 需要本机有 Python 3.8+，不需要 Node、npm 或联网。装好后新开一个对话，直接说需求（例如「帮我做一个产品落地页」）即可；用户也可以随时用 `python engine/scripts/workbench.py <项目> --open` 打开可视化工作台。
+
+## 装完怎么告诉用户
+
+- **桌面版**：「已安装到……，窗口已打开。桌面和开始菜单有快捷方式；标题栏的 MCP 徽标显示连接状态，未连接时点一下按提示操作。以后有更新，点应用里的『立即更新』就会自动下载并重启，不用去 GitHub。」
+- **Skill 版**：「技能已放到……。直接告诉我你想做什么页面就行，生成后我会把工作台地址发给你改。」
+
+## 其他形态
+
+- **MCP 插件**（`webpage-studio-deepseek.zip`）：给已经在用 MCP 客户端的用户单独使用；桌面版已经自带，并在安装时自动配置，一般不需要单独装。
+- **命令行 / 源码**：`git clone` 后直接运行 `engine/scripts/` 里的脚本，无需安装也能用。

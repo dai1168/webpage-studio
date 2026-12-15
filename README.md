@@ -36,6 +36,8 @@ site.json  ─render──▶  index.html / about.html / …
 
 三者共用 `engine/`，安装脚本都支持 `--yes`，智能体可以自己执行。三个 zip 都在 [Release](https://github.com/dai1168/webpage-studio/releases/latest) 附件里。
 
+**让智能体帮你装**：把仓库发给智能体，说「帮我装一下」即可。它会先按 [`INSTALL.md`](INSTALL.md) 问你选桌面版还是 Skill 版、把两者的特点列出来，再按你的选择安装。
+
 ## 能力
 
 - **15 个内容组件**：首屏、自由区块、信任条、功能网格、图文分栏、图集、数据、流程、价格、评价、团队、问答、行动、联系表单、纯文字
@@ -54,7 +56,7 @@ site.json  ─render──▶  index.html / about.html / …
 
 1. 打开[最新 Release](https://github.com/dai1168/webpage-studio/releases/latest)，下载 `WebpageStudio-Setup-*.exe`（约 9 MB）。
 2. 双击运行，选择安装目录；直接取消则使用默认位置。
-3. 装完会自动打开工作台主界面，桌面和开始菜单也会有快捷方式。
+3. 装完会自动打开工作台主界面，桌面和开始菜单也会有快捷方式；同时为检测到的智能体自动写入 MCP 配置（WorkBuddy 写入 `~/.workbuddy/mcp.json`，检测到 Cursor / Claude Desktop 时一并写入，已有的其他 MCP 服务会保留）。
 
 安装包自带运行环境，不需要另外装 Python。它没有代码签名，Windows 可能弹出「已保护你的电脑」：点「更多信息」→「仍要运行」即可；哈希可以在 Release 附件 `SHA256SUMS.txt` 里核对。
 
@@ -111,7 +113,11 @@ python install.py --check-update          # 只看版本
 python install.py --upgrade               # 下载最新包并覆盖安装
 ```
 
-- 桌面版启动时会后台检查一次，标题栏显示版本号与「检查更新」按钮；有新版本会给出发布页链接。
+- 桌面版启动时会后台检查一次，标题栏显示版本号与「检查更新」按钮；发现新版本时按钮变成「有新版本 vX」。
+- 点开后是应用内对话框：可以先看更新说明，再点「立即更新」——自动下载桌面更新包、校验版本、覆盖安装并重启应用，窗口会自己刷新到新版本，不需要去 GitHub 手动下载；失败时对话框里会给出原因和发布页入口。
+- 所有提示（更新、卸载、移除项目、连接 MCP）都使用应用内对话框，不调用浏览器 `alert` / `confirm` / `prompt`。
+- 标题栏的 MCP 徽标显示连接状态：智能体连上后是「MCP 已连接」，未连接时是「MCP 未连接 · 点此连接」，点开可以一键写入配置或查看连接步骤（`mcp_server.py` 用 `--workspace` 与桌面共用同一个工作区）。
+- 卸载入口也在标题栏「卸载」：应用内确认框里可选是否保留项目，并会清理写入智能体的 MCP 配置。
 - MCP 插件提供 `studio_check_update` 工具，智能体可以直接问「有没有新版本」。
 - 检查结果缓存 6 小时，离线或仓库不存在时只返回错误信息，不会阻塞任何功能。
 
@@ -154,7 +160,7 @@ engine/                 引擎（技能 + 渲染器 + 工作台 UI）
 │       └── render.py   HTML/CSS 渲染器
 ├── assets/templates/   blank / landing / portfolio / product / event / form
 └── references/         字段契约、排版规范、风格提示词、排错
-desktop/                桌面中枢（项目管理 + MCP 配置 + 更新提示）
+desktop/                桌面中枢（项目管理、MCP 自动配置与状态、应用内更新与卸载）
 plugin/                 MCP 插件（stdio，12 个 studio_* 工具）
 docs/                   在线介绍页（GitHub Pages）与 README 截图
 tools/build.py          打包三个 zip
