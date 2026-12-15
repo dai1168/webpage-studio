@@ -287,16 +287,42 @@ class Handler(BaseHTTPRequestHandler):
         return self._json({"ok": True, "path": dist})
 
 
-def pick_port(preferred):
+class WorkbenchServer(ThreadingHTTPServer):
+    """Exclusive loopback listener: never share a port with another workbench.
+
+    Windows' SO_REUSEADDR lets a second process bind a port that is already
+    listening, so two workbench instances (or hub + workbench) could silently
+    split requests. SO_EXCLUSIVEADDRUSE turns that into a clean bind failure.
+    """
+    daemon_threads = True
+    allow_reuse_address = False
+
+    def server_bind(self):
+        if os.name == "nt" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            try:
+                self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            except OSError:
+                pass
+        return super().server_bind()
+
+
+def pick_port(preferred, strict=False):
+    last = None
     for port in range(preferred, preferred + 30):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            if os.name == "nt" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            else:
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             try:
                 s.bind(("127.0.0.1", port))
                 return port
-            except OSError:
+            except OSError as exc:
+                last = exc
+                if strict:
+                    break
                 continue
-    raise SystemExit("no free port near %d" % preferred)
+    raise SystemExit("port %d is not available: %s" % (preferred, last))
 
 
 def main():
@@ -314,8 +340,10 @@ def main():
     if not os.path.isdir(EDITOR_DIR):
         raise SystemExit("editor assets missing: %s" % EDITOR_DIR)
 
-    port = pick_port(args.port)
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    # --no-open means hub / MCP started us for a specific URL; fail loudly
+    # instead of silently moving to another port that the caller won't know.
+    port = pick_port(args.port, strict=bool(args.no_open))
+    server = WorkbenchServer(("127.0.0.1", port), Handler)
     url = "http://127.0.0.1:%d/" % port
 
     print("Webpage Studio")

@@ -154,10 +154,21 @@ async function init() {
       await setMode('preview');
     }
     setStatus('已连接');
+    notifyHost({ type: 'webpage-studio-ready', project: (site.meta && site.meta.title) || '' });
   } catch (e) {
+    const reason = (e && e.message) ? e.message : 'site.json 载入失败';
     setStatus('无法载入项目', 'err');
-    toast('无法载入 site.json，请确认本地服务仍在运行');
+    toast('无法载入项目：' + reason);
+    notifyHost({ type: 'webpage-studio-error', message: reason });
   }
+}
+
+/* When embedded in the desktop app, tell the hub that the editor really
+   loaded (or why it did not), so it can show a recovery dialog instead of a
+   silent empty shell. */
+function notifyHost(payload) {
+  if (window.parent === window) return;
+  try { window.parent.postMessage(payload, '*'); } catch (e) {}
 }
 
 /* ---------------------------------------------------------------- render */

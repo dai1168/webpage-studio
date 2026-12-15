@@ -1451,13 +1451,75 @@ $('#importBtn').addEventListener('click', () => {
   });
   $('#imPick').addEventListener('click', () => pickInto('#imPath', '选择要导入的项目文件夹'));
 });
-function openStudio(url) {
+/* The workbench runs in a same-window iframe on its own local port. To make
+   sure a stale cached document can never be paired with a new app.js (which
+   would leave an empty editor shell), the iframe URL is cache-busted, the
+   workbench reports readiness/errors back via postMessage, and a watchdog
+   offers to reload or reopen it in the system browser when it stays silent. */
+let studioUrl = '';
+let studioReady = false;
+let studioModalOpen = false;
+let studioWatchdog = 0;
+function studioFrameUrl(url) {
+  const sep = url.indexOf('?') >= 0 ? '&' : '?';
+  return url + sep + 'from=app&v=' + Date.now();
+}
+function loadStudioFrame() {
   const frame = $('#studioFrame');
-  frame.src = url;
+  studioReady = false;
+  frame.src = 'about:blank';
+  clearTimeout(studioWatchdog);
+  const target = studioUrl;
+  setTimeout(() => {
+    if (studioUrl !== target || $('#studioWrap').hidden) return;
+    frame.src = studioFrameUrl(target);
+  }, 30);
+  studioWatchdog = setTimeout(warnStudio, 9000);
+}
+function openStudio(url) {
+  studioUrl = url;
+  studioModalOpen = false;
   $('#studioWrap').hidden = false;
   document.body.classList.add('in-studio');
+  loadStudioFrame();
+}
+function openStudioExternal() {
+  if (!studioUrl) return;
+  const target = studioUrl;
+  closeStudio();
+  window.open(target, '_blank', 'noopener');
+}
+function studioDialog(title, html, tone) {
+  if ($('#modal').open) return;
+  studioModalOpen = true;
+  clearTimeout(studioWatchdog);
+  openModal({
+    title: title, sub: studioUrl.replace(/^https?:\/\//, ''),
+    icon: tone === 'danger' ? '!' : '◌', tone: tone || 'brand', html: html,
+    buttons: [
+      { label: '关闭', ghost: true, value: false },
+      { label: '在浏览器打开', onClick: () => { closeModal(false); openStudioExternal(); } },
+      { label: '重新载入', primary: true, onClick: () => { closeModal(false); loadStudioFrame(); } },
+    ],
+  }).then(() => { studioModalOpen = false; });
+}
+function warnStudio() {
+  if (studioReady || $('#studioWrap').hidden) return;
+  studioDialog('工作台载入有点慢',
+    '<p>内置工作台超过 9 秒没有回应，可能没有在当前窗口里正常载入。可以重新载入，或者改在系统浏览器里打开同一个工作台（编辑与保存位置完全一致）。</p>');
+}
+function studioFailed(message) {
+  if ($('#studioWrap').hidden) return;
+  const detail = esc(String(message || '未知错误').slice(0, 300));
+  studioDialog('工作台没能载入项目',
+    '<p>工作台页面已打开，但读取项目数据时出错：</p><pre class="notes">' + detail + '</pre>' +
+    '<p>可以重新载入试试；如果仍然失败，先在系统浏览器里打开工作台继续编辑。</p>', 'danger');
 }
 function closeStudio() {
+  clearTimeout(studioWatchdog);
+  studioReady = false;
+  studioModalOpen = false;
+  studioUrl = '';
   const wrap = $('#studioWrap');
   if (wrap.hidden) return;
   wrap.hidden = true;
@@ -1466,7 +1528,17 @@ function closeStudio() {
   load();
 }
 window.addEventListener('message', (e) => {
-  if (e && e.data && e.data.type === 'webpage-studio-home') closeStudio();
+  const d = e && e.data;
+  if (!d || typeof d !== 'object') return;
+  if (d.type === 'webpage-studio-home') { closeStudio(); return; }
+  if (d.type === 'webpage-studio-ready') {
+    if ($('#studioWrap').hidden) return;
+    studioReady = true;
+    clearTimeout(studioWatchdog);
+    if (studioModalOpen) closeModal(false);
+    return;
+  }
+  if (d.type === 'webpage-studio-error') studioFailed(d.message);
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
