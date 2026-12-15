@@ -1729,6 +1729,26 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"ok": False, "error": "%s: %s" % (type(exc).__name__, exc)}, 500)
 
 
+class HubServer(ThreadingHTTPServer):
+    """HTTP server that never shares its port with a second hub instance.
+
+    Windows' SO_REUSEADDR lets several processes bind the same port, which
+    used to leave old hubs (with stale code or workspace) answering requests
+    alongside the new one. SO_EXCLUSIVEADDRUSE makes the second bind fail so
+    the launcher can hand the user the already-running instance instead.
+    """
+    daemon_threads = True
+    allow_reuse_address = False
+
+    def server_bind(self):
+        if os.name == "nt" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            try:
+                self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            except OSError:
+                pass
+        return super().server_bind()
+
+
 def main():
     global WORKSPACE, APP_PROFILE, SERVER, PORT
     ap = argparse.ArgumentParser()
@@ -1757,7 +1777,23 @@ def main():
                 threading.Timer(0.2, lambda: open_app_window(url)).start()
         return
 
-    SERVER = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    try:
+        SERVER = HubServer(("127.0.0.1", PORT), Handler)
+    except OSError:
+        # Either another hub won a simultaneous launch race, or some unrelated
+        # program owns the default port. Prefer handing over to a real hub;
+        # otherwise listen on the next free port.
+        time.sleep(0.5)
+        if hub_alive(PORT):
+            if args.open:
+                if args.browser:
+                    webbrowser.open(url)
+                else:
+                    threading.Timer(0.2, lambda: open_app_window(url)).start()
+            return
+        PORT = free_port(PORT + 1)
+        SERVER = HubServer(("127.0.0.1", PORT), Handler)
+        url = "http://127.0.0.1:%d/" % PORT
     write_local_mcp_config()
     if not explicit:
         if saved_workspace() is None:
