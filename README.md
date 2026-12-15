@@ -36,7 +36,7 @@ site.json  ─render──▶  index.html / about.html / …
 
 | 形态 | 适合 | 安装 |
 |---|---|---|
-| **桌面应用** | 多项目管理、一键开工作台、改项目存放位置、导入已有项目、智能体做完任务后侧边栏自动预览 | Windows 双击 `WebpageStudio-Setup-*.exe`（见下方），或解压 `webpage-studio-desktop.zip` 后运行 `python install.py --yes` |
+| **桌面应用** | 独立应用窗口（`WebpageStudio.exe`，不再跑在浏览器窗口里）、多项目管理、一键开工作台、改项目存放位置、导入已有项目、智能体做完任务后侧边栏自动预览 | Windows 双击 `WebpageStudio-Setup-*.exe`（见下方），或解压 `webpage-studio-desktop.zip` 后运行 `python install.py --yes` |
 | **Agent 技能** | 让 AI 生成初稿，你再在工作台里改 | 解压 `webpage-studio-skill.zip` 到 `~/.workbuddy/skills/`，或解压后 `python install.py --yes` |
 | **MCP 插件** | 把建站能力接进 DeepSeek / Claude / Cursor 等 | 解压 `webpage-studio-deepseek.zip` 后 `python install.py --yes [--write-config mcp.json]` |
 
@@ -58,6 +58,7 @@ site.json  ─render──▶  index.html / about.html / …
 
 ## 桌面版能做什么
 
+- **独立桌面窗口**：双击后是 `WebpageStudio.exe` 自己的窗口、图标和任务栏项（基于系统自带的 WebView2，不经过 Edge/Chrome 的标签页与地址栏）；关闭窗口会同时结束本地服务，重复双击只会唤起已有窗口。系统缺少 WebView2 时会自动回退到默认浏览器。
 - **项目位置可改**：「我的项目 → 项目位置」里选个文件夹就行；可勾选把现有项目一起移过去（不勾选则只切换位置）。改动会同步到启动脚本、快捷方式和智能体的 MCP 配置，桌面版与智能体始终用同一个项目目录，不会出现「智能体建了项目但桌面里看不到」。
 - **导入已有项目**：「导入项目」选择一个含 `site.json` 的项目文件夹，或一个装着多个项目的上级文件夹，会复制进当前项目位置（重名自动加后缀，原文件夹不动）。
 - **侧边栏预览**：项目列表里点「预览」在右侧打开成品页面；打开应用时自动展示最近改动的项目。用 MCP 完成一次生成或修改后，桌面版检测到更新会自动在侧边栏打开并刷新该项目的预览。
@@ -68,9 +69,9 @@ site.json  ─render──▶  index.html / about.html / …
 
 ### 方式一：Windows 双击安装（推荐给不想碰命令行的你）
 
-1. 打开[最新 Release](https://github.com/dai1168/webpage-studio/releases/latest)，下载 `WebpageStudio-Setup-*.exe`（约 9 MB）。
-2. 双击运行，选择安装目录；直接取消则使用默认位置。
-3. 装完会自动打开主界面，桌面和开始菜单也会有快捷方式；同时为检测到的智能体自动写入 MCP 配置（WorkBuddy 写入 `~/.workbuddy/mcp.json`，检测到 Cursor / Claude Desktop 时一并写入，已有的其他 MCP 服务会保留）。
+1. 打开[最新 Release](https://github.com/dai1168/webpage-studio/releases/latest)，下载 `WebpageStudio-Setup-*.exe`（约 10 MB）。
+2. 双击运行，进入安装向导：欢迎页 → 点「下一步」到「选择安装位置」页（默认 `D://WorkBuddy//WebpageStudio`，可点「浏览…」换位置，页面会显示所需空间、可用空间和已有旧版本提示）→ 点「安装」→ 完成后点「完成」（默认勾选立即启动）。
+3. 主界面是一个独立的桌面窗口（`WebpageStudio.exe`），桌面和开始菜单也会有快捷方式；同时为检测到的智能体自动写入 MCP 配置（WorkBuddy 写入 `~/.workbuddy/mcp.json`，检测到 Cursor / Claude Desktop 时一并写入，已有的其他 MCP 服务会保留）。
 
 安装包自带运行环境，不需要另外装 Python。它没有代码签名，Windows 可能弹出「已保护你的电脑」：点「更多信息」→「仍要运行」即可；哈希可以在 Release 附件 `SHA256SUMS.txt` 里核对。
 
@@ -175,6 +176,8 @@ engine/                 引擎（技能 + 渲染器 + 工作台 UI）
 ├── assets/templates/   blank / landing / portfolio / product / event / form
 └── references/         字段契约、排版规范、风格提示词、排错
 desktop/                桌面中枢（项目管理、工作区设置、导入、预览、MCP 配置、应用内更新与卸载）
+├── native/             原生启动器与安装向导源码（C，WebView2 + Win32）
+└── native/bin/         编译产物：WebpageStudio.exe / SetupWizard.exe / WebView2Loader.dll
 plugin/                 MCP 插件（stdio，12 个 studio_* 工具）
 docs/                   在线介绍页（GitHub Pages）与 README 截图
 tools/build.py          打包三个 zip
@@ -217,7 +220,7 @@ site.json  ─render──▶  index.html / about.html / …
 
 | Edition | Best for | Install |
 |---|---|---|
-| **Desktop app** | Managing multiple projects, one-click workbench, changing the project folder, importing existing projects, automatic sidebar preview after an agent finishes a task | Double-click `WebpageStudio-Setup-*.exe` on Windows (see below), or unzip `webpage-studio-desktop.zip` and run `python install.py --yes` |
+| **Desktop app** | Its own window (`WebpageStudio.exe`, not a browser window), multi-project management, one-click workbench, changeable project folder, project import, automatic sidebar preview after an agent finishes a task | Double-click `WebpageStudio-Setup-*.exe` on Windows (see below), or unzip `webpage-studio-desktop.zip` and run `python install.py --yes` |
 | **Agent Skill** | Let AI draft the page, then refine it in the workbench | Unzip `webpage-studio-skill.zip` into `~/.workbuddy/skills/`, or run `python install.py --yes` after unzipping |
 | **MCP plugin** | Bringing site-building into DeepSeek / Claude / Cursor and other MCP clients | Unzip `webpage-studio-deepseek.zip` and run `python install.py --yes [--write-config mcp.json]` |
 
@@ -239,6 +242,7 @@ All three share the same `engine/`; every installer supports `--yes`, so an agen
 
 ### What the desktop app adds
 
+- **Standalone desktop window**: double-clicking launches `WebpageStudio.exe` with its own icon and taskbar entry (hosted on the system WebView2 runtime — no browser tabs or address bar). Closing the window stops the local server it started, and launching it again focuses the existing window. If WebView2 is unavailable it falls back to the default browser.
 - **Changeable project folder**: "My projects → Project location" lets you pick another folder; optionally move existing projects there. Launchers, shortcuts and the agent's MCP config are updated together so the desktop app and your agent always share the same workspace — no more "the agent created a project but the desktop app can't see it".
 - **Import projects**: pick a project folder containing `site.json` (or a parent folder with several projects); it is copied into the current workspace (names are deduplicated, the original folder is untouched).
 - **Sidebar preview**: click "Preview" on a project to open the built site in a right-hand panel; when the app starts it previews the most recently changed project. After an agent finishes a task over MCP, the app notices the change and opens/refreshes that project's preview automatically.
@@ -249,9 +253,9 @@ All three share the same `engine/`; every installer supports `--yes`, so an agen
 
 #### Option 1 — Windows installer (recommended if you prefer not to touch a terminal)
 
-1. Open the [latest Release](https://github.com/dai1168/webpage-studio/releases/latest) and download `WebpageStudio-Setup-*.exe` (~9 MB).
-2. Double-click it and choose an install folder (cancel the dialog to use the default).
-3. Setup launches the app automatically, creates desktop and Start Menu shortcuts, and writes the MCP config for detected agents (WorkBuddy: `~/.workbuddy/mcp.json`; Cursor / Claude Desktop if present). Other MCP servers are preserved.
+1. Open the [latest Release](https://github.com/dai1168/webpage-studio/releases/latest) and download `WebpageStudio-Setup-*.exe` (~10 MB).
+2. Double-click it to open the setup wizard: a welcome page → "Next" → the "Choose install location" page (default `D://WorkBuddy//WebpageStudio`, with a Browse button, required/free disk space and an existing-version note) → "Install" → "Finish" (launch-now is checked by default).
+3. The app opens in its own desktop window (`WebpageStudio.exe`); desktop and Start Menu shortcuts are created, and the MCP config is written for detected agents (WorkBuddy: `~/.workbuddy/mcp.json`; Cursor / Claude Desktop if present). Other MCP servers are preserved.
 
 The installer bundles its own Python runtime — nothing else to install. It is not code-signed, so Windows SmartScreen may warn you: click "More info" → "Run anyway"; compare the hash with `SHA256SUMS.txt` attached to the Release.
 
@@ -303,6 +307,8 @@ The repository defaults to `DEFAULT_REPO` in `engine/scripts/update_check.py`; o
 ```
 engine/                 the skill engine (SKILL.md, renderer, workbench UI, update check)
 desktop/                desktop hub (projects, workspace setting, import, preview, MCP setup, in-app update/uninstall)
+├── native/             C sources for the native launcher and setup wizard (WebView2 + Win32)
+└── native/bin/         built binaries: WebpageStudio.exe / SetupWizard.exe / WebView2Loader.dll
 plugin/                 MCP plugin (stdio, 12 studio_* tools)
 docs/                   landing page (GitHub Pages) and README screenshots
 tools/build.py          builds the three zip packages

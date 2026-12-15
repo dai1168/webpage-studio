@@ -32,3 +32,6 @@ site.json.tmp
 
 # WorkBuddy asset preview cache
 *.miora
+
+# native SDK cache
+tools/.cache/

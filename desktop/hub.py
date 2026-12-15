@@ -163,10 +163,20 @@ def main():
         pw = os.path.join(os.path.dirname(py), "pythonw.exe")
         if os.path.isfile(pw):
             py = pw
+    flags = 0x00000008 | 0x00000200 if os.name == "nt" else 0
+    native = os.path.join(args.dest, "WebpageStudio.exe")
+    if os.name == "nt" and os.path.isfile(native):
+        # The native launcher starts hub.py itself and opens the app window.
+        # Give the old window a moment to finish closing so the launcher's
+        # single-instance lock is free.
+        time.sleep(0.6)
+        subprocess.Popen([native], cwd=args.dest, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         creationflags=flags, close_fds=True)
+        return
     cmd = [py, os.path.join(args.dest, "hub.py"), "--port", str(args.port)]
     if args.workspace:
         cmd += ["--workspace", args.workspace]
-    flags = 0x00000008 | 0x00000200 if os.name == "nt" else 0
     subprocess.Popen(cmd, cwd=args.dest, stdin=subprocess.DEVNULL,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                      creationflags=flags, close_fds=True)
@@ -200,12 +210,17 @@ def browser_exe():
 
 
 def open_app_window(url, profile=None):
-    """Open `url` as its own window (no tabs, no address bar).
-
-    Chromium's --app mode is the only dependency-free way to get a real window
-    on Windows without shipping Electron or WebView2 bindings. A dedicated
-    profile keeps it separate from the user's normal browsing session.
-    """
+    """Open the app window: native WebView2 launcher when installed, else
+    Chromium --app mode (no tabs, no address bar) as a fallback."""
+    native = os.path.join(APP, "WebpageStudio.exe")
+    if os.name == "nt" and os.path.isfile(native):
+        try:
+            subprocess.Popen([native], cwd=APP, stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             creationflags=0x00000008 | 0x00000200, close_fds=True)
+            return True
+        except Exception:
+            pass
     exe = browser_exe()
     if not exe:
         webbrowser.open(url)
@@ -1794,6 +1809,11 @@ def main():
         PORT = free_port(PORT + 1)
         SERVER = HubServer(("127.0.0.1", PORT), Handler)
         url = "http://127.0.0.1:%d/" % PORT
+    try:
+        with open(os.path.join(APP, ".hub-port"), "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("%d\n" % PORT)
+    except OSError:
+        pass
     write_local_mcp_config()
     if not explicit:
         if saved_workspace() is None:

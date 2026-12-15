@@ -80,6 +80,12 @@ def build_desktop():
         src = os.path.join(ROOT, "desktop", name)
         if os.path.isfile(src):
             shutil.copy(src, pkg)
+    # native window host + WebView2 loader (compiled by tools/build_native.py)
+    native_bin = os.path.join(ROOT, "desktop", "native", "bin")
+    for name in ("WebpageStudio.exe", "WebView2Loader.dll"):
+        src = os.path.join(native_bin, name)
+        if os.path.isfile(src):
+            shutil.copy2(src, pkg)
     shutil.copy(os.path.join(ROOT, "plugin", "mcp_server.py"), pkg)
     shutil.copy(os.path.join(ENGINE, "LICENSE"), pkg)
     copy_engine(pkg)

@@ -29,9 +29,9 @@ Webpage Studio 有两种常用形态。**当用户让你安装本项目时，先
 
 ### 方式 A：Windows 一键安装包（推荐给普通用户）
 
-1. 打开 <https://github.com/dai1168/webpage-studio/releases/latest>，下载 `WebpageStudio-Setup-*.exe`（约 9 MB）。
-2. 双击运行，先在文件夹选择框里选安装位置（取消则用默认位置）。
-3. 安装完成后会自动启动应用，并自动把 MCP 配置写入本机检测到的智能体：
+1. 打开 <https://github.com/dai1168/webpage-studio/releases/latest>，下载 `WebpageStudio-Setup-*.exe`（约 10 MB）。
+2. 双击运行，进入安装向导：先看到欢迎页，点「下一步」后在「选择安装位置」页确认或更改安装目录（默认 `D://WorkBuddy//WebpageStudio`，可点「浏览…」更换），再点「安装」。
+3. 安装完成后进入完成页，默认勾选「立即启动 Webpage Studio」。应用是独立桌面窗口 `WebpageStudio.exe`（系统 WebView2），不再通过浏览器打开；同时自动把 MCP 配置写入本机检测到的智能体：
    - WorkBuddy：一定写入 `~/.workbuddy/mcp.json`；
    - Cursor：存在 `~/.cursor/` 时写入 `~/.cursor/mcp.json`；
    - Claude Desktop：存在其配置目录时写入 `claude_desktop_config.json`。
@@ -50,7 +50,7 @@ python install.py --yes --dest D:\Apps\WebpageStudio --workspace D:\MySites
 
 ### 怎么确认装好了
 
-- 启动 `hub.py --open` 或桌面快捷方式，标题栏显示版本号；旁边的 MCP 徽标在智能体连上后显示「MCP 已连接」，未连接时显示「MCP 未连接 · 点此连接」，点开可以一键写入配置或查看连接步骤。
+- 双击桌面快捷方式（或在安装目录运行 `WebpageStudio.exe`），会打开独立的应用窗口；窗口内顶栏显示版本号，MCP 徽标在智能体连上后显示「MCP 已连接」，未连接时显示「MCP 未连接 · 点此连接」，点开可以一键写入配置或查看连接步骤。
 - 智能体侧的连接状态可能要在智能体里重启会话或点一下「信任」之后才出现。
 
 ## 安装 Skill 版
@@ -83,10 +83,10 @@ python install.py --yes        # 默认装到 ~/.workbuddy/skills/webpage-studio
 - **Desktop**: bundled runtime, double-click installer on Windows, a standalone window with templates, project management, workspace settings, import and sidebar preview, automatic MCP configuration, in-app one-click update/uninstall. Needs no Python.
 - **Skill**: a single folder dropped into the agent's skills directory; no window, no install footprint, needs Python 3.8+ on the machine and is used through the agent plus a browser workbench.
 
-**Desktop setup (Windows):** download `WebpageStudio-Setup-*.exe` from <https://github.com/dai1168/webpage-studio/releases/latest>, double-click, pick a folder (cancel for default). Setup launches the app, creates shortcuts, and merges the MCP server entry into WorkBuddy (`~/.workbuddy/mcp.json`, created if missing) plus Cursor / Claude Desktop when present; other servers are preserved. The installer is unsigned — use "More info → Run anyway" and verify against `SHA256SUMS.txt`.
+**Desktop setup (Windows):** download `WebpageStudio-Setup-*.exe` from <https://github.com/dai1168/webpage-studio/releases/latest> and double-click it. The wizard starts with a welcome page; click Next, confirm or change the install location on the "Choose install location" page (default `D://WorkBuddy//WebpageStudio`, Browse available), click Install and then Finish (launch-now is checked by default). The app opens in its own window (`WebpageStudio.exe`, WebView2), creates shortcuts, and merges the MCP server entry into WorkBuddy (`~/.workbuddy/mcp.json`, created if missing) plus Cursor / Claude Desktop when present; other servers are preserved. The installer is unsigned — use "More info → Run anyway" and verify against `SHA256SUMS.txt`.
 
 **Desktop from zip:** `python install.py --yes [--dest DIR] [--workspace DIR]` — writes `.workspace`, launchers, shortcuts and MCP configs. The project folder can later be changed inside the app ("Project location"), and existing projects imported via "Import project".
 
 **Skill edition:** unzip `webpage-studio-skill.zip` into the skills folder (e.g. `~/.workbuddy/skills/webpage-studio/`) or run `python install.py --yes` inside it.
 
-**Verify:** open `hub.py --open` or the shortcut. The header shows the version; the MCP badge reads "MCP 已连接" once an agent has spawned the server, otherwise "MCP 未连接 · 点此连接" opens a dialog that writes the config. After an agent exports a page (`studio_export`), open the returned `index.html` in the preview sidebar right away; the desktop hub also auto-previews the updated project.
+**Verify:** run `WebpageStudio.exe` or the shortcut: a standalone app window opens. Inside it the header shows the version; the MCP badge reads "MCP 已连接" once an agent has spawned the server, otherwise "MCP 未连接 · 点此连接" opens a dialog that writes the config. After an agent exports a page (`studio_export`), open the returned `index.html` in the preview sidebar right away; the desktop hub also auto-previews the updated project.

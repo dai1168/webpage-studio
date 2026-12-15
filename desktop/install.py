@@ -92,14 +92,19 @@ def create_shortcuts(dest, python, workspace):
     """Desktop + Start Menu shortcuts pointing at the app-mode launcher."""
     if os.name != "nt":
         return []
-    # pythonw keeps the console hidden; fall back to python.exe when absent.
-    exe = os.path.join(os.path.dirname(python), "pythonw.exe")
-    if not os.path.isfile(exe):
-        exe = python
-    # The hub reads its workspace from <dest>/.workspace on every launch, so
-    # shortcuts do not embed the path: changing the project folder inside the
-    # app takes effect immediately without rewriting them.
-    args = '"%s" --open' % os.path.join(dest, "hub.py")
+    native = os.path.join(dest, "WebpageStudio.exe")
+    if os.path.isfile(native):
+        # Standalone window (WebView2) with its own icon and taskbar entry.
+        exe = native
+        args = ""
+    else:
+        # pythonw keeps the console hidden; fall back to python.exe when absent.
+        exe = os.path.join(os.path.dirname(python), "pythonw.exe")
+        if not os.path.isfile(exe):
+            exe = python
+        # The hub reads its workspace from <dest>/.workspace on every launch,
+        # so shortcuts do not embed the path.
+        args = '"%s" --open' % os.path.join(dest, "hub.py")
     icon = os.path.join(dest, "engine", "assets", "app.ico")
     if not os.path.isfile(icon):
         icon = exe
@@ -155,9 +160,13 @@ def write_launchers(dest, workspace, python=None):
     # No --workspace here: hub.py reads <dest>/.workspace, so changing the
     # project folder in the app only needs that file updated.
     args = "--open"
+    native = os.path.join(dest, "WebpageStudio.exe")
     if os.name == "nt":
         with open(os.path.join(dest, "Start Webpage Studio.cmd"), "w", encoding="utf-8") as fh:
-            fh.write('@echo off\r\ncd /d "%%~dp0"\r\n"%s" "%s" %s\r\n' % (python, hub, args))
+            if os.path.isfile(native):
+                fh.write('@echo off\r\ncd /d "%%~dp0"\r\nstart "" "WebpageStudio.exe"\r\n')
+            else:
+                fh.write('@echo off\r\ncd /d "%%~dp0"\r\n"%s" "%s" %s\r\n' % (python, hub, args))
     else:
         path = os.path.join(dest, "start.sh")
         with open(path, "w", encoding="utf-8", newline="\n") as fh:

@@ -53,6 +53,8 @@ if not os.path.isfile(os.path.join(HERE, "setup.py")):
     HERE = os.path.dirname(os.path.abspath(sys.argv[0]))
 APP = os.path.join(HERE, "app")
 DEST = None
+WIZARD_USED = False
+LOG_PATH = os.path.join(__import__("tempfile").gettempdir(), "webpage-studio-setup.log")
 
 
 def unpack():
@@ -177,10 +179,15 @@ def launch_app(dest):
     running forever even after the app window appeared.
     """
     try:
+        native = os.path.join(dest, "WebpageStudio.exe")
         py = os.path.join(dest, "python", "pythonw.exe")
         hub = os.path.join(dest, "hub.py")
         if not os.path.isfile(py):
             py = os.path.join(dest, "python", "python.exe")
+        if os.name == "nt" and os.path.isfile(native):
+            import ctypes
+            rc = ctypes.windll.shell32.ShellExecuteW(None, "open", native, "", dest, 1)
+            return rc > 32
         if not (os.path.isfile(py) and os.path.isfile(hub)):
             return False
         if os.name != "nt":
@@ -241,7 +248,27 @@ def main():
 
     env = dict(os.environ)
     env["WEBPAGE_STUDIO_PYTHON"] = runtime
-    global DEST
+    global DEST, WIZARD_USED
+    unattended = bool(os.environ.get("WEBPAGE_STUDIO_DEST"))
+    wizard = os.path.join(HERE, "SetupWizard.exe")
+    if not unattended and os.path.isfile(wizard):
+        # Guided wizard: Welcome -> choose folder -> progress -> finish.
+        ver = ""
+        try:
+            with open(os.path.join(str(pkg), "engine", "VERSION"), encoding="utf-8") as fh:
+                ver = fh.read().strip()
+        except OSError:
+            pass
+        wargs = [wizard, "--python", sys.executable, "--runtime", runtime,
+                 "--installer", installer, "--app", str(pkg),
+                 "--icon", os.path.join(str(pkg), "engine", "assets", "app.ico"),
+                 "--version", ver, "--log", LOG_PATH]
+        hint = os.environ.get("WEBPAGE_STUDIO_TEST_DEST")
+        if hint:
+            wargs += ["--default-dest", hint]
+        print("  Starting setup wizard...")
+        WIZARD_USED = True
+        return subprocess.call(wargs)
     DEST = resolve_dest()
     cmd = [sys.executable, installer, "--yes", "--force", "--dest", DEST]
 
@@ -289,7 +316,10 @@ if __name__ == "__main__":
         code = 1
     target = DEST or os.environ.get("WEBPAGE_STUDIO_DEST") or os.path.join(
         os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "WebpageStudio")
-    if code == 0:
+    if code == 0 and WIZARD_USED:
+        # The wizard already showed its finish page and launched the app if asked.
+        print("target=%s (wizard)" % target)
+    elif code == 0:
         print("target=%s" % target)
         launched = False if os.environ.get("WEBPAGE_STUDIO_NO_LAUNCH") else launch_app(target)
         print("launched=%s" % launched)
@@ -338,6 +368,10 @@ def stage_payload(stage, python_dir, desktop_pkg):
     os.makedirs(stage)
 
     shutil.copy2(desktop_pkg, os.path.join(stage, "app.zip"))
+    wiz = os.path.join(ROOT, "desktop", "native", "bin", "SetupWizard.exe")
+    if not os.path.isfile(wiz):
+        raise SystemExit("SetupWizard.exe missing; run: python tools/build_native.py")
+    shutil.copy2(wiz, os.path.join(stage, "SetupWizard.exe"))
     # The runtime may come from a previously unpacked IXP*.TMP that still has
     # an old app.zip / setup.py of its own. Copying those over would silently
     # ship a stale app. Only take real runtime files, and never overwrite the
@@ -382,7 +416,7 @@ def write_sed(sed_path, stage, target_exe):
         "SEDVersion=3",
         "[Options]",
         "PackagePurpose=InstallApp",
-        "ShowInstallProgramWindow=1",
+        "ShowInstallProgramWindow=0",
         "HideExtractAnimation=1",
         "UseLongFileName=1",
         "InsideCompressed=0",
