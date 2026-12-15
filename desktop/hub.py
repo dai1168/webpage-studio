@@ -14,6 +14,7 @@ Run:  python hub.py [--workspace DIR] [--port 5273] [--open]
 
 import argparse
 import json
+import mimetypes
 import os
 import re
 import shutil
@@ -27,7 +28,7 @@ import webbrowser
 import urllib.request
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 # pythonw.exe (the desktop shortcut) has no console, so sys.stdout/sys.stderr
 # are None. Any print() or flush() below would raise AttributeError and kill
@@ -58,6 +59,7 @@ except Exception:  # pragma: no cover - helper ships with desktop
     mcp_setup = None
 
 WORKSPACE = os.path.join(os.path.expanduser("~"), "WebpageStudio")
+WORKSPACE_FILE = os.path.join(APP, ".workspace")
 TEMPLATES = [
     ("blank", "空白项目", "从零开始：只有导航、一段占位文字和页脚"),
     ("landing", "产品落地页", "深色科技，适合 SaaS / AI 产品首屏与价格页"),
@@ -70,10 +72,39 @@ RUNNING = {}
 UPDATE = {"result": None, "at": 0}
 UPDATE_JOB = {"running": False, "phase": "idle", "percent": 0, "message": "",
               "error": "", "latest": "", "started": 0}
-APP_PROFILE = None  # set from --workspace in main()
+APP_PROFILE = None  # set from APP in main()
 REPO_URL = "https://github.com/dai1168/webpage-studio"
 SERVER = None
 PORT = 5273
+
+
+def saved_workspace():
+    """Workspace recorded next to the app (written by install.py / the app itself)."""
+    try:
+        if os.path.isfile(WORKSPACE_FILE):
+            with open(WORKSPACE_FILE, encoding="utf-8") as fh:
+                lines = fh.read().splitlines()
+            if lines and lines[0].strip():
+                return os.path.abspath(os.path.expanduser(lines[0].strip()))
+    except OSError:
+        pass
+    return None
+
+
+def persist_workspace(path):
+    """Remember the chosen project folder so next launch / MCP / launchers agree."""
+    try:
+        with open(WORKSPACE_FILE, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(os.path.abspath(path) + "\n")
+    except OSError:
+        pass
+
+
+def default_workspace():
+    env = os.environ.get("WEBPAGE_STUDIO_HOME")
+    if env:
+        return os.path.abspath(os.path.expanduser(env))
+    return os.path.join(os.path.expanduser("~"), "WebpageStudio")
 
 # Runs after the old hub has exited: merge the downloaded package over the
 # install folder, then start hub.py again. Lives in a temp directory so the
@@ -269,7 +300,9 @@ def projects():
             "pages": len(pages) or 1,
             "template": data.get("_template") or "",
             "mtime": int(os.path.getmtime(site)),
+            "hasDist": os.path.isfile(os.path.join(path, "dist", "index.html")),
         })
+    out.sort(key=lambda p: p["mtime"], reverse=True)
     return out
 
 
@@ -334,6 +367,215 @@ def move_to_trash(name):
 
 
 # ---------------------------------------------------------------------------
+# Workspace location, folder picker, import, preview sidebar
+# ---------------------------------------------------------------------------
+
+def _safe_name(text):
+    name = re.sub(r"[^\w\-\u4e00-\u9fff]+", "-", str(text or "")).strip("-.")
+    return name or "project"
+
+
+def _sync_launchers():
+    """Rewrite launcher/shortcut without an embedded workspace (installed copies only)."""
+    if os.environ.get("WEBPAGE_STUDIO_NO_SHORTCUTS"):
+        return
+    if not os.path.isdir(os.path.join(APP, "engine", "scripts")):
+        return  # running from a source checkout: never touch the user's shortcuts
+    try:
+        import install  # lives next to hub.py in an installed copy
+        install.write_launchers(APP, WORKSPACE, sys.executable)
+        if os.name == "nt":
+            # Shortcuts written by older versions embed --workspace; replace
+            # them so the new saved location is what a double-click uses.
+            install.create_shortcuts(APP, sys.executable, WORKSPACE)
+    except Exception:
+        pass
+
+
+def set_workspace(path, move=False):
+    """Point the app (and the MCP server) at another project folder."""
+    global WORKSPACE
+    raw = str(path or "").strip().strip('"').strip("'")
+    if not raw:
+        raise ValueError("请填写文件夹路径")
+    new = os.path.abspath(os.path.expanduser(raw))
+    if os.path.isfile(new):
+        raise ValueError("这是一个文件，请选择文件夹")
+    if new == WORKSPACE:
+        return {"ok": True, "workspace": WORKSPACE, "moved": [], "skipped": [],
+                "unchanged": True}
+    old = WORKSPACE
+    try:
+        os.makedirs(new, exist_ok=True)
+    except OSError as exc:
+        raise ValueError("无法创建目录：%s" % exc)
+    moved, skipped = [], []
+    if move and os.path.isdir(old):
+        for name in sorted(os.listdir(old)):
+            if name.startswith("."):
+                continue
+            src = os.path.join(old, name)
+            if not (os.path.isdir(src) and os.path.isfile(os.path.join(src, "site.json"))):
+                continue
+            dest = os.path.join(new, name)
+            if os.path.exists(dest):
+                skipped.append({"name": name, "reason": "新位置已有同名文件夹，保留原样"})
+                continue
+            try:
+                shutil.copytree(src, dest, ignore=shutil.ignore_patterns(
+                    "__pycache__", ".git", "dist"))
+                shutil.rmtree(src, ignore_errors=True)
+                moved.append(name)
+            except Exception as exc:  # noqa: BLE001
+                skipped.append({"name": name, "reason": "%s: %s" % (type(exc).__name__, exc)})
+    WORKSPACE = new
+    persist_workspace(new)
+    _sync_launchers()
+    write_local_mcp_config()
+    mcp_ok = False
+    if mcp_setup is not None:
+        try:
+            results = mcp_setup.configure(sys.executable, os.path.join(APP, "mcp_server.py"), new)
+            mcp_ok = any(r.get("ok") for r in results)
+        except Exception:
+            mcp_ok = False
+    return {"ok": True, "workspace": WORKSPACE, "previous": old, "moved": moved,
+            "skipped": skipped, "mcpUpdated": mcp_ok}
+
+
+def import_projects(path):
+    """Copy one project folder (or every project inside a parent folder) into the workspace."""
+    raw = str(path or "").strip().strip('"').strip("'")
+    if not raw:
+        raise ValueError("请选择要导入的项目文件夹")
+    src = os.path.abspath(os.path.expanduser(raw))
+    if not os.path.isdir(src):
+        raise ValueError("找不到这个文件夹：%s" % src)
+    candidates = []
+    if os.path.isfile(os.path.join(src, "site.json")):
+        candidates = [src]
+    else:
+        for name in sorted(os.listdir(src)):
+            if name.startswith(".") or name in ("dist", "assets", "node_modules"):
+                continue
+            sub = os.path.join(src, name)
+            if os.path.isdir(sub) and os.path.isfile(os.path.join(sub, "site.json")):
+                candidates.append(sub)
+    if not candidates:
+        raise ValueError("这个文件夹里没有找到项目（项目目录里需要有 site.json）")
+    os.makedirs(WORKSPACE, exist_ok=True)
+    imported, skipped = [], []
+    for cand in candidates:
+        try:
+            with open(os.path.join(cand, "site.json"), encoding="utf-8") as fh:
+                data = json.load(fh)
+            if not isinstance(data, dict):
+                raise ValueError("site.json 不是 JSON 对象")
+        except Exception as exc:  # noqa: BLE001
+            skipped.append({"from": cand, "reason": "site.json 无法解析：%s" % exc})
+            continue
+        base = _safe_name(os.path.basename(cand))
+        if os.path.normcase(cand) == os.path.normcase(os.path.join(WORKSPACE, base)):
+            imported.append({"name": base, "from": cand, "already": True,
+                             "title": (data.get("meta") or {}).get("title") or base})
+            continue
+        name = base
+        n = 1
+        while os.path.exists(os.path.join(WORKSPACE, name)):
+            n += 1
+            name = "%s-%d" % (base, n)
+        dest = os.path.join(WORKSPACE, name)
+        try:
+            shutil.copytree(cand, dest, ignore=shutil.ignore_patterns(
+                "__pycache__", ".git", "dist"))
+            imported.append({"name": name, "from": cand, "already": False,
+                             "title": (data.get("meta") or {}).get("title") or name})
+        except Exception as exc:  # noqa: BLE001
+            skipped.append({"from": cand, "reason": "%s: %s" % (type(exc).__name__, exc)})
+    if not imported and skipped:
+        raise ValueError("导入失败：%s" % skipped[0]["reason"])
+    return {"ok": True, "workspace": WORKSPACE, "imported": imported, "skipped": skipped}
+
+
+def pick_folder(title="选择文件夹"):
+    """Native Windows folder picker for the hub (called from a request thread)."""
+    if os.name != "nt":
+        return {"ok": False, "error": "当前系统不支持原生文件夹选择框，请直接填写路径"}
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class BROWSEINFOW(ctypes.Structure):
+            _fields_ = [
+                ("hwndOwner", wintypes.HWND),
+                ("pidlRoot", ctypes.c_void_p),
+                # inline wchar array (LPWSTR would raise TypeError on assignment)
+                ("pszDisplayName", ctypes.c_wchar * 260),
+                ("lpszTitle", wintypes.LPCWSTR),
+                ("ulFlags", wintypes.UINT),
+                ("lpfn", ctypes.c_void_p),
+                ("lParam", wintypes.LPARAM),
+                ("iImage", ctypes.c_int),
+            ]
+
+        ole32 = ctypes.windll.ole32
+        shell32 = ctypes.windll.shell32
+        shell32.SHBrowseForFolderW.restype = ctypes.c_void_p
+        shell32.SHBrowseForFolderW.argtypes = [ctypes.POINTER(BROWSEINFOW)]
+        shell32.SHGetPathFromIDListW.restype = wintypes.BOOL
+        shell32.SHGetPathFromIDListW.argtypes = [ctypes.c_void_p, wintypes.LPWSTR]
+        ole32.CoTaskMemFree.argtypes = [ctypes.c_void_p]
+        ole32.CoTaskMemFree.restype = None
+        # A worker thread must initialise COM for the shell dialog; keep the
+        # apartment alive for the duration of the modal call.
+        try:
+            ole32.CoInitializeEx(None, 0x2)  # COINIT_APARTMENTTHREADED
+        except Exception:
+            ole32.CoInitialize(None)
+        try:
+            info = BROWSEINFOW()
+            info.lpszTitle = title
+            info.ulFlags = 0x40 | 0x1 | 0x10  # NEWDIALOGSTYLE | RETURNONLYFSDIRS | EDITBOX
+            pidl = shell32.SHBrowseForFolderW(ctypes.byref(info))
+            if not pidl:
+                return {"ok": True, "path": None}
+            buf = ctypes.create_unicode_buffer(1024)
+            ok = shell32.SHGetPathFromIDListW(pidl, buf)
+            ole32.CoTaskMemFree(pidl)
+            return {"ok": True, "path": buf.value if ok and buf.value else None}
+        finally:
+            try:
+                ole32.CoUninitialize()
+            except Exception:
+                pass
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": "%s: %s" % (type(exc).__name__, exc)}
+
+
+def ensure_dist(name, force=False):
+    """Build <project>/dist on demand and return it (used by the preview sidebar)."""
+    path = os.path.join(WORKSPACE, name)
+    site = os.path.join(path, "site.json")
+    if name.startswith(".") or not os.path.isfile(site):
+        raise ValueError("项目不存在")
+    dist = os.path.join(path, "dist")
+    index = os.path.join(dist, "index.html")
+    stamp = os.path.getmtime(site)
+    for extra in ("elements.json",):
+        p = os.path.join(path, extra)
+        if os.path.isfile(p):
+            stamp = max(stamp, os.path.getmtime(p))
+    if force or not os.path.isfile(index) or os.path.getmtime(index) < stamp:
+        res = subprocess.run(
+            [sys.executable, os.path.join(SCRIPTS, "build.py"), path, "--export", "--quiet"],
+            capture_output=True, text=True, timeout=90,
+        )
+        if res.returncode != 0:
+            raise ValueError("生成预览失败：%s" % ((res.stderr or res.stdout or "").strip()[:200]))
+    return dist
+
+
+# ---------------------------------------------------------------------------
 # MCP wiring
 # ---------------------------------------------------------------------------
 
@@ -377,6 +619,38 @@ def mcp_state():
     except Exception as exc:
         base["error"] = str(exc)
     return base
+
+
+def sync_mcp_workspace():
+    """Keep agent MCP entries pointing at the same folder the desktop shows.
+
+    A mismatch used to make projects created by the agent invisible in the
+    desktop app (both sides silently used different default folders).
+    """
+    if mcp_setup is None:
+        return
+    mcp_path = os.path.join(APP, "mcp_server.py")
+    norm = lambda p: os.path.normcase(os.path.abspath(p))
+    for target in mcp_setup.targets():
+        try:
+            if not os.path.isfile(target["path"]):
+                continue
+            srv = mcp_setup._entry_server(mcp_setup._read_config(target["path"]))
+            if not srv:
+                continue
+            args = srv.get("args") or []
+            if not args or norm(str(args[0])) != norm(mcp_path):
+                continue
+            cur = None
+            if "--workspace" in args:
+                i = args.index("--workspace")
+                cur = args[i + 1] if i + 1 < len(args) else None
+            elif any(str(a).startswith("--workspace=") for a in args):
+                cur = next(str(a).split("=", 1)[1] for a in args if str(a).startswith("--workspace="))
+            if cur is None or norm(str(cur)) != norm(WORKSPACE):
+                mcp_setup.configure(sys.executable, mcp_path, WORKSPACE, only=[target["id"]])
+        except Exception:
+            continue
 
 
 def configure_mcp_clients():
@@ -448,7 +722,7 @@ def _apply_update(result, asset):
                 if attempt > 1:
                     _set_job(phase="downloading", percent=0,
                              message="下载中断，正在重试（第 %d 次）…" % attempt)
-                download(asset["url"], zip_path, timeout=30, progress=on_progress)
+                download(asset["url"], zip_path, timeout=90, progress=on_progress)
                 last_exc = None
                 break
             except Exception as exc:  # noqa: BLE001
@@ -607,6 +881,24 @@ dialog menu button.primary{background:var(--accent);color:#fff;border-color:var(
 .m-actions button.danger:hover{filter:brightness(1.06)}
 .m-actions button.ghost{background:transparent}
 .m-actions button:disabled{opacity:.55;cursor:default}
+.sec-head{display:flex;align-items:center;gap:8px;margin:26px 0 12px}
+.sec-head h2{margin:0}
+.sec-head .grow{flex:1}
+.mini{padding:5px 11px;border:1px solid var(--line);background:#fff;border-radius:7px;font-size:11.5px;cursor:pointer;font-family:inherit;color:var(--ink)}
+.mini:hover{border-color:var(--accent);color:var(--accent)}
+.path-row{display:flex;gap:8px;margin-top:6px}
+.path-row input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:7px;font:12px/1.5 Consolas,monospace}
+.path-row button{padding:7px 12px;border:1px solid var(--line);border-radius:7px;background:#fff;cursor:pointer;font:inherit;font-size:12px;white-space:nowrap}
+.path-row button:hover{border-color:var(--accent);color:var(--accent)}
+.preview{position:fixed;top:0;right:0;bottom:0;width:min(480px,44vw);background:#fff;border-left:1px solid var(--line);box-shadow:-30px 0 70px -50px rgba(15,20,45,.45);display:flex;flex-direction:column;z-index:45}
+.preview-head{display:flex;align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:12px;background:var(--panel)}
+.preview-head b{font-size:13px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.preview-head small{color:var(--muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.preview-head button{padding:4px 9px;border:1px solid var(--line);background:#fff;border-radius:7px;font-size:11px;cursor:pointer;font-family:inherit;color:var(--ink)}
+.preview-head button:hover{border-color:var(--accent);color:var(--accent)}
+.preview iframe{flex:1;width:100%;border:0;background:#fff}
+body.with-preview main{margin-left:24px;margin-right:calc(min(480px,44vw) + 20px);max-width:none}
+@media (max-width:900px){.preview{width:min(380px,66vw)}body.with-preview main{margin-right:calc(min(380px,66vw) + 14px)}}
 </style></head><body>
 <header><div class="logo">◧</div><h1>Webpage Studio</h1>
   <span class="ver" id="ver"></span>
@@ -620,7 +912,10 @@ dialog menu button.primary{background:var(--accent);color:#fff;border-color:var(
 <main>
   <h2>从模板新建</h2>
   <div class="templates" id="tpl"></div>
-  <h2>我的项目</h2>
+  <div class="sec-head"><h2>我的项目</h2><span class="grow"></span>
+    <button class="mini" id="importBtn" title="把已有的项目文件夹复制进来">导入项目</button>
+    <button class="mini" id="wsBtn" title="更改项目保存的文件夹">项目位置</button>
+  </div>
   <div class="projects" id="list"></div>
   <h2>连接已有智能体</h2>
   <div class="agent">
@@ -635,6 +930,14 @@ dialog menu button.primary{background:var(--accent);color:#fff;border-color:var(
   </div>
 </main>
 <div class="studio-wrap" id="studioWrap" hidden><iframe id="studioFrame" title="工作台"></iframe></div>
+<aside class="preview" id="preview" hidden>
+  <div class="preview-head"><b id="pvTitle"></b><small id="pvSub"></small>
+    <button id="pvRefresh" title="重新生成并刷新预览">刷新</button>
+    <button id="pvOpen" title="在新窗口打开">新窗口</button>
+    <button id="pvClose" title="关闭预览">✕</button>
+  </div>
+  <iframe id="pvFrame" title="页面预览"></iframe>
+</aside>
 
 <dialog id="dlg"><form method="dialog"><b>新建项目</b>
   <label class="lab">模板<select id="ptpl"></select></label>
@@ -940,17 +1243,26 @@ async function configureMcp() {
 }
 
 /* ---------- projects ---------- */
+let PROJECTS = [];
 function load() {
-  fetch('/api/projects').then(r => r.json()).then((d) => {
-    $('#list').innerHTML = d.projects.length ? d.projects.map((p) =>
-      '<div class="project"><div class="grow"><b>' + esc(p.title) + '</b><br><small>' + esc(p.name) + ' · ' + p.pages + ' 页 · ' + esc(p.template) + '</small></div>' +
+  return fetch('/api/projects', { cache: 'no-store' }).then(r => r.json()).then((d) => {
+    PROJECTS = d.projects || [];
+    window.__projects = PROJECTS;
+    if (d.workspace) { const w = $('#ws'); w.textContent = d.workspace; w.title = d.workspace; }
+    $('#list').innerHTML = PROJECTS.length ? PROJECTS.map((p) =>
+      '<div class="project"><div class="grow"><b>' + esc(p.title) + '</b><br><small>' + esc(p.name) + ' · ' + p.pages + ' 页 · ' + esc(p.template || 'project') + '</small></div>' +
+      '<button data-prev="' + esc(p.name) + '">预览</button>' +
       '<button data-open="' + esc(p.name) + '">打开工作台</button><button data-dir="' + esc(p.name) + '">目录</button>' +
       '<button class="danger" data-del="' + esc(p.name) + '">移除</button></div>').join('')
-      : '<div class="empty">还没有项目。从上面的模板新建一个。</div>';
+      : '<div class="empty">还没有项目。从上面的模板新建一个，或点「导入项目」把已有项目放进来。</div>';
     bind();
+    return PROJECTS;
   });
 }
 function bind() {
+  document.querySelectorAll('[data-prev]').forEach((b) => b.addEventListener('click', () => {
+    openPreview(b.dataset.prev, { fresh: true });
+  }));
   document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', async () => {
     b.disabled = true;
     try {
@@ -974,6 +1286,7 @@ function bind() {
               const d = await r.json();
               closeModal(true);
               if (!d.ok) toast(d.error || '移除失败'); else toast('已移到回收目录：' + name);
+              if (previewName === name) closePreview();
               load();
             } catch (e) { closeModal(true); toast('移除失败：' + e.message); }
           } },
@@ -984,6 +1297,147 @@ function bind() {
     fetch('/api/reveal', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ name: b.dataset.dir }) });
   }));
 }
+
+/* ---------- preview sidebar ---------- */
+let previewName = null;
+function fitPreview() {
+  const pane = $('#preview');
+  if (pane.hidden) return;
+  // Sit below the header so update / uninstall / new project stay reachable.
+  const hh = document.querySelector('header').getBoundingClientRect().height;
+  pane.style.top = Math.max(0, Math.round(hh)) + 'px';
+}
+window.addEventListener('resize', fitPreview);
+function openPreview(name, opts) {
+  opts = opts || {};
+  const p = PROJECTS.find((x) => x.name === name);
+  previewName = name;
+  $('#pvTitle').textContent = p ? p.title : name;
+  $('#pvSub').textContent = p ? (p.name + ' · ' + p.pages + ' 页') : '';
+  $('#pvFrame').src = '/preview/' + encodeURIComponent(name) + '/?t=' + Date.now() + (opts.fresh ? '&fresh=1' : '');
+  $('#preview').hidden = false;
+  document.body.classList.add('with-preview');
+  fitPreview();
+}
+function closePreview() {
+  const pane = $('#preview');
+  if (pane.hidden) return;
+  pane.hidden = true;
+  $('#pvFrame').src = 'about:blank';
+  previewName = null;
+  document.body.classList.remove('with-preview');
+}
+$('#pvClose').addEventListener('click', closePreview);
+$('#pvRefresh').addEventListener('click', () => { if (previewName) openPreview(previewName, { fresh: true }); });
+$('#pvOpen').addEventListener('click', () => { if (previewName) window.open('/preview/' + encodeURIComponent(previewName) + '/', '_blank'); });
+
+/* After the agent finishes a task through MCP (it edits site.json), refresh
+   the list and open the changed project directly in the preview sidebar. */
+let seenProjects = null;
+let pollingProjects = false;
+async function pollProjects() {
+  if (pollingProjects || document.hidden) return;
+  pollingProjects = true;
+  try {
+    const d = await (await fetch('/api/projects', { cache: 'no-store' })).json();
+    const list = d.projects || [];
+    const cur = {};
+    list.forEach((p) => { cur[p.name] = p.mtime; });
+    if (seenProjects) {
+      let changed = null;
+      for (const p of list) {
+        if (!(p.name in seenProjects) || seenProjects[p.name] !== p.mtime) changed = p;
+      }
+      if (changed) {
+        await load();
+        if ($('#studioWrap').hidden) openPreview(changed.name, { fresh: true });
+        toast('检测到更新：' + changed.title + '，已在侧边栏打开预览');
+      }
+    }
+    seenProjects = cur;
+  } catch (e) { /* server restarting */ }
+  pollingProjects = false;
+}
+window.addEventListener('focus', pollProjects);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pollProjects(); });
+setInterval(pollProjects, 4000);
+
+/* ---------- workspace location & import (in-app dialogs only) ---------- */
+async function pickInto(selector, title) {
+  if (window.__picking) return;
+  window.__picking = true;
+  toast('已打开文件夹选择框…');
+  try {
+    const r = await fetch('/api/pick-folder', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ title: title || '选择文件夹' }) });
+    const d = await r.json();
+    if (!d.ok) { toast(d.error || '无法打开选择框，请直接填写路径'); return; }
+    if (d.path) { const input = $(selector); if (input) { input.value = d.path; input.focus(); } }
+  } catch (e) { toast(e.message); }
+  window.__picking = false;
+}
+function modalError(msg) { const err = $('#mErr'); err.hidden = false; err.textContent = msg; }
+$('#wsBtn').addEventListener('click', () => {
+  fetch('/api/workspace', { cache: 'no-store' }).then(r => r.json()).then((d) => {
+    const n = PROJECTS.length;
+    openModal({
+      title: '项目存放位置', sub: '所有项目和智能体新建的项目都保存在这个文件夹', icon: '▤', tone: 'brand',
+      html: '<p>当前位置：<br><code>' + esc(d.workspace) + '</code></p>' +
+        '<p style="margin-top:12px">新的位置：</p>' +
+        '<div class="path-row"><input id="wsInput" value="' + esc(d.workspace) + '" spellcheck="false"><button type="button" id="wsPick">浏览…</button></div>' +
+        '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:12.5px;cursor:pointer"><input type="checkbox" id="wsMove" checked style="margin-top:3px"><span>同时把现有的 ' + n + ' 个项目移动到新位置<small style="display:block;color:var(--muted)">取消勾选则只切换位置，原项目留在原处</small></span></label>' +
+        '<p style="margin-top:10px;color:var(--muted);font-size:12px">更改后会同步启动脚本、快捷方式和智能体的 MCP 配置；新项目与智能体之后都会使用新位置。</p>',
+      buttons: [
+        { label: '取消', ghost: true, value: false },
+        { label: '确定更改', primary: true, onClick: async () => {
+            const path = ($('#wsInput').value || '').trim();
+            if (!path) { modalError('请填写文件夹路径'); return; }
+            try {
+              const r = await fetch('/api/workspace', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ path: path, move: $('#wsMove') ? $('#wsMove').checked : false }) });
+              const res = await r.json();
+              if (!res.ok) { modalError(res.error || '更改失败'); return; }
+              closeModal(true);
+              seenProjects = null; closePreview();
+              await load();
+              const moved = (res.moved || []).length, skipped = (res.skipped || []).length;
+              toast('项目位置已更改' + (moved ? '，已移动 ' + moved + ' 个项目' : '') + (skipped ? '，' + skipped + ' 个未移动' : ''));
+            } catch (e) { modalError('更改失败：' + e.message); }
+          } },
+      ],
+    });
+    $('#wsPick').addEventListener('click', () => pickInto('#wsInput', '选择项目存放位置'));
+  });
+});
+$('#importBtn').addEventListener('click', () => {
+  openModal({
+    title: '导入项目', sub: '把已有的 Webpage Studio 项目放进工作台', icon: '⤓', tone: 'brand',
+    html: '<p>选择一个<b>项目文件夹</b>（里面要有 <code>site.json</code>）。也可以选一个装着多个项目的文件夹，会一起导入。</p>' +
+      '<div class="path-row"><input id="imPath" placeholder="例如 D:\\my-site" spellcheck="false"><button type="button" id="imPick">浏览…</button></div>' +
+      '<p style="margin-top:8px;color:var(--muted);font-size:12px">导入会复制一份到当前项目位置，不会改动原文件夹；重名时自动加后缀。</p>',
+    buttons: [
+      { label: '取消', ghost: true, value: false },
+      { label: '导入', primary: true, onClick: async () => {
+          const path = ($('#imPath').value || '').trim();
+          if (!path) { modalError('请先选择或填写文件夹'); return; }
+          try {
+            const r = await fetch('/api/import', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ path: path }) });
+            const res = await r.json();
+            if (!res.ok) { modalError(res.error || '导入失败'); return; }
+            closeModal(true);
+            seenProjects = null;
+            await load();
+            const first = (res.imported || [])[0];
+            if (first) {
+              openPreview(first.name, { fresh: true });
+              toast('已导入 ' + (res.imported || []).length + ' 个项目：' + first.name);
+            } else if ((res.skipped || []).length) {
+              toast('没有导入：' + res.skipped[0].reason);
+            }
+          } catch (e) { modalError('导入失败：' + e.message); }
+        } },
+    ],
+  });
+  $('#imPick').addEventListener('click', () => pickInto('#imPath', '选择要导入的项目文件夹'));
+});
 function openStudio(url) {
   const frame = $('#studioFrame');
   frame.src = url;
@@ -1004,7 +1458,8 @@ window.addEventListener('message', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if ($('#modal').open) return;  // the modal handles its own Escape
-    closeStudio();
+    if (!$('#studioWrap').hidden) { closeStudio(); return; }
+    if (!$('#preview').hidden) closePreview();
   }
 });
 
@@ -1097,12 +1552,21 @@ $('#copy').addEventListener('click', () => {
 $('#refresh').addEventListener('click', load);
 window.addEventListener('focus', () => refreshMcp());
 setInterval(() => refreshMcp(), 9000);
-load();
 const deepProject = new URLSearchParams(location.search).get('project');
 if (deepProject) {
   fetch('/api/open', { method: 'POST', headers: {'Content-Type':'application/json'},
     body: JSON.stringify({ name: deepProject }) })
     .then((r) => r.json()).then((d) => { if (d.ok) openStudio(d.url); });
+} else {
+  // Show the most recently changed project (e.g. one an agent just built)
+  // straight away in the preview sidebar.
+  load().then((list) => {
+    if (!seenProjects) {
+      seenProjects = {};
+      (list || []).forEach((p) => { seenProjects[p.name] = p.mtime; });
+    }
+    if ((list || []).length && previewName === null) openPreview(list[0].name, {});
+  });
 }
 </script></body></html>"""
 
@@ -1126,8 +1590,49 @@ class Handler(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0)
         return json.loads(self.rfile.read(n).decode("utf-8") or "{}")
 
+    def _bytes(self, body, ctype, code=200, cache="no-store"):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", cache)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _serve_preview(self, raw_path, query):
+        """Serve <project>/dist for the sidebar preview, building it when stale."""
+        rest = raw_path[len("/preview/"):]
+        name, _, sub = rest.partition("/")
+        name = unquote(name)
+        sub = unquote(sub) or "index.html"
+        if not name or "/" in name or "\\" in name or name.startswith("."):
+            return self._bytes(b"bad project", "text/plain; charset=utf-8", 400)
+        force = query.get("fresh", ["0"])[0] not in ("0", "", "false")
+        try:
+            dist = ensure_dist(name, force=force)
+        except ValueError as exc:
+            msg = ("<meta charset='utf-8'><body style='font:14px/1.6 sans-serif;padding:24px;color:#555'>"
+                   "<b>预览暂时不可用</b><p>%s</p></body>" % str(exc)).encode("utf-8")
+            return self._bytes(msg, "text/html; charset=utf-8", 404)
+        root = os.path.abspath(dist)
+        target = os.path.abspath(os.path.join(root, sub))
+        if target != root and not target.startswith(root + os.sep):
+            return self._bytes(b"forbidden", "text/plain; charset=utf-8", 403)
+        if os.path.isdir(target):
+            target = os.path.join(target, "index.html")
+        if not os.path.isfile(target):
+            return self._bytes(b"not found", "text/plain; charset=utf-8", 404)
+        ctype = mimetypes.guess_type(target)[0] or "application/octet-stream"
+        if ctype.startswith("text/") or ctype in ("application/javascript", "application/json", "image/svg+xml"):
+            ctype += "; charset=utf-8"
+        with open(target, "rb") as fh:
+            data = fh.read()
+        return self._bytes(data, ctype)
+
     def do_GET(self):
         path = urlparse(self.path).path
+        query = parse_qs(urlparse(self.path).query)
+        if path.startswith("/preview/"):
+            return self._serve_preview(path, query)
         if path == "/":
             body = HUB_HTML.encode("utf-8")
             self.send_response(200)
@@ -1138,7 +1643,10 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/ping":
             self._json({"ok": True, "version": version(), "pid": os.getpid()})
         elif path == "/api/projects":
-            self._json({"ok": True, "projects": projects()})
+            self._json({"ok": True, "workspace": WORKSPACE, "projects": projects()})
+        elif path == "/api/workspace":
+            self._json({"ok": True, "workspace": WORKSPACE,
+                        "exists": os.path.isdir(WORKSPACE), "count": len(projects())})
         elif path == "/api/update":
             query = parse_qs(urlparse(self.path).query)
             force = query.get("force", ["0"])[0] not in ("0", "", "false")
@@ -1178,6 +1686,12 @@ class Handler(BaseHTTPRequestHandler):
                 url = data.get("url") or open_project(data.get("name"))
                 app = open_app_window(url)
                 return self._json({"ok": True, "url": url, "appWindow": app})
+            if path == "/api/import":
+                return self._json(import_projects(data.get("path")))
+            if path == "/api/workspace":
+                return self._json(set_workspace(data.get("path"), move=bool(data.get("move"))))
+            if path == "/api/pick-folder":
+                return self._json(pick_folder(data.get("title") or "选择文件夹"))
             if path == "/api/update/apply":
                 return self._json(start_update())
             if path == "/api/mcp/configure":
@@ -1218,13 +1732,16 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     global WORKSPACE, APP_PROFILE, SERVER, PORT
     ap = argparse.ArgumentParser()
-    ap.add_argument("--workspace", default=WORKSPACE)
+    ap.add_argument("--workspace", default=None,
+                    help="override the saved project folder (defaults to <app>/.workspace)")
     ap.add_argument("--port", type=int, default=5273)
     ap.add_argument("--open", action="store_true", help="open the window once the hub is up")
     ap.add_argument("--browser", action="store_true", help="open in the default browser instead of an app window")
     args = ap.parse_args()
-    WORKSPACE = os.path.abspath(os.path.expanduser(args.workspace))
-    APP_PROFILE = os.path.join(WORKSPACE, ".app-profile")
+    explicit = bool(args.workspace)
+    WORKSPACE = os.path.abspath(os.path.expanduser(
+        args.workspace or saved_workspace() or default_workspace()))
+    APP_PROFILE = os.path.join(APP, ".app-profile")
     os.makedirs(WORKSPACE, exist_ok=True)
     PORT = args.port
     url = "http://127.0.0.1:%d/" % PORT
@@ -1242,6 +1759,10 @@ def main():
 
     SERVER = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     write_local_mcp_config()
+    if not explicit:
+        if saved_workspace() is None:
+            persist_workspace(WORKSPACE)
+        threading.Thread(target=sync_mcp_workspace, daemon=True).start()
     print("Webpage Studio")
     print("  workspace: %s" % WORKSPACE)
     print("  hub:       %s" % url)

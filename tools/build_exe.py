@@ -185,17 +185,11 @@ def launch_app(dest):
             return False
         if os.name != "nt":
             import subprocess
-            subprocess.Popen([py, hub, "--open", "--workspace",
-                              os.path.join(dest, "workspace")], cwd=dest)
+            subprocess.Popen([py, hub, "--open"], cwd=dest)
             return True
         import ctypes
-        workspace = os.path.join(dest, "workspace")
-        try:
-            with open(os.path.join(dest, ".workspace"), encoding="utf-8") as fh:
-                workspace = fh.read().strip() or workspace
-        except OSError:
-            pass
-        params = '"%s" --open --workspace "%s"' % (hub, workspace)
+        # hub.py reads <dest>/.workspace, so no path is baked into the launch.
+        params = '"%s" --open' % hub
         rc = ctypes.windll.shell32.ShellExecuteW(None, "open", py, params, dest, 1)
         return rc > 32
     except Exception:
@@ -297,7 +291,7 @@ if __name__ == "__main__":
         os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "WebpageStudio")
     if code == 0:
         print("target=%s" % target)
-        launched = launch_app(target)
+        launched = False if os.environ.get("WEBPAGE_STUDIO_NO_LAUNCH") else launch_app(target)
         print("launched=%s" % launched)
         mcp_note = ("\n已自动为智能体写入 MCP 配置。" if os.path.isfile(os.path.join(target, ".mcp-configured")) else "")
         alert("Webpage Studio",

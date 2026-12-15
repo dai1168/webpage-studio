@@ -37,7 +37,19 @@ def default_dest():
 
 
 def default_workspace(dest):
-    """Keep an existing project folder if there is one, otherwise stay next to the app."""
+    """Reuse the workspace already recorded next to the app, then WEBPAGE_STUDIO_HOME,
+    then a legacy ~/WebpageStudio folder with projects, else stay next to the app."""
+    saved = os.path.join(dest, ".workspace")
+    value = ""
+    try:
+        if os.path.isfile(saved):
+            with open(saved, encoding="utf-8") as fh:
+                lines = fh.read().splitlines()
+            value = lines[0].strip() if lines else ""
+    except OSError:
+        value = ""
+    if value:
+        return os.path.abspath(os.path.expanduser(value))
     env = os.environ.get("WEBPAGE_STUDIO_HOME")
     if env:
         return os.path.abspath(os.path.expanduser(env))
@@ -84,7 +96,10 @@ def create_shortcuts(dest, python, workspace):
     exe = os.path.join(os.path.dirname(python), "pythonw.exe")
     if not os.path.isfile(exe):
         exe = python
-    args = '"%s" --open --workspace "%s"' % (os.path.join(dest, "hub.py"), workspace)
+    # The hub reads its workspace from <dest>/.workspace on every launch, so
+    # shortcuts do not embed the path: changing the project folder inside the
+    # app takes effect immediately without rewriting them.
+    args = '"%s" --open' % os.path.join(dest, "hub.py")
     icon = os.path.join(dest, "engine", "assets", "app.ico")
     if not os.path.isfile(icon):
         icon = exe
@@ -137,7 +152,9 @@ def embedded_python(dest):
 def write_launchers(dest, workspace, python=None):
     python = python or sys.executable
     hub = os.path.join(dest, "hub.py")
-    args = '--open --workspace "%s"' % workspace
+    # No --workspace here: hub.py reads <dest>/.workspace, so changing the
+    # project folder in the app only needs that file updated.
+    args = "--open"
     if os.name == "nt":
         with open(os.path.join(dest, "Start Webpage Studio.cmd"), "w", encoding="utf-8") as fh:
             fh.write('@echo off\r\ncd /d "%%~dp0"\r\n"%s" "%s" %s\r\n' % (python, hub, args))
@@ -267,6 +284,12 @@ def write_mcp_files(dest, python, workspace, configure_clients=True):
     valid JSON, or belong to apps that are not installed, are left alone.
     """
     mcp_path = os.path.join(dest, "mcp_server.py")
+    # Embedded Python (python312._pth) starts in isolated mode and does not
+    # add the script directory to sys.path, so `import mcp_setup` failed
+    # silently inside the .exe installer and MCP configs were never written.
+    here = os.path.dirname(os.path.abspath(__file__))
+    if here not in sys.path:
+        sys.path.insert(0, here)
     try:
         import mcp_setup
     except Exception as exc:  # pragma: no cover - mcp_setup ships with desktop
@@ -345,7 +368,8 @@ def main():
     except OSError:
         pass
     write_launchers(dest, workspace, python)
-    made = [] if args.no_shortcuts else create_shortcuts(dest, python, workspace)
+    no_shortcuts = args.no_shortcuts or bool(os.environ.get("WEBPAGE_STUDIO_NO_SHORTCUTS"))
+    made = [] if no_shortcuts else create_shortcuts(dest, python, workspace)
     mcp_results = write_mcp_files(dest, python, workspace, configure_clients=not args.no_mcp)
     print("workspace: %s" % workspace)
     print("start:     %s" % ("Start Webpage Studio.cmd" if os.name == "nt" else "start.sh"))

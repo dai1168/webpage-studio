@@ -73,3 +73,20 @@ python install.py --yes        # 默认装到 ~/.workbuddy/skills/webpage-studio
 
 - **MCP 插件**（`webpage-studio-deepseek.zip`）：给已经在用 MCP 客户端的用户单独使用；桌面版已经自带，并在安装时自动配置，一般不需要单独装。
 - **命令行 / 源码**：`git clone` 后直接运行 `engine/scripts/` 里的脚本，无需安装也能用。
+
+---
+
+## English (for agents installing on behalf of an English-speaking user)
+
+**Ask which edition first.** When the user asks you to install Webpage Studio and has not already chosen, ask whether they want the **Desktop** or **Skill** edition and describe both in one line each:
+
+- **Desktop**: bundled runtime, double-click installer on Windows, a standalone window with templates, project management, workspace settings, import and sidebar preview, automatic MCP configuration, in-app one-click update/uninstall. Needs no Python.
+- **Skill**: a single folder dropped into the agent's skills directory; no window, no install footprint, needs Python 3.8+ on the machine and is used through the agent plus a browser workbench.
+
+**Desktop setup (Windows):** download `WebpageStudio-Setup-*.exe` from <https://github.com/dai1168/webpage-studio/releases/latest>, double-click, pick a folder (cancel for default). Setup launches the app, creates shortcuts, and merges the MCP server entry into WorkBuddy (`~/.workbuddy/mcp.json`, created if missing) plus Cursor / Claude Desktop when present; other servers are preserved. The installer is unsigned — use "More info → Run anyway" and verify against `SHA256SUMS.txt`.
+
+**Desktop from zip:** `python install.py --yes [--dest DIR] [--workspace DIR]` — writes `.workspace`, launchers, shortcuts and MCP configs. The project folder can later be changed inside the app ("Project location"), and existing projects imported via "Import project".
+
+**Skill edition:** unzip `webpage-studio-skill.zip` into the skills folder (e.g. `~/.workbuddy/skills/webpage-studio/`) or run `python install.py --yes` inside it.
+
+**Verify:** open `hub.py --open` or the shortcut. The header shows the version; the MCP badge reads "MCP 已连接" once an agent has spawned the server, otherwise "MCP 未连接 · 点此连接" opens a dialog that writes the config. After an agent exports a page (`studio_export`), open the returned `index.html` in the preview sidebar right away; the desktop hub also auto-previews the updated project.

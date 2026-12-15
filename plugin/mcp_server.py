@@ -167,7 +167,7 @@ TOOLS = [
     },
     {
         "name": "studio_export",
-        "description": "Build a portable dist folder (all pages, images) for a project.",
+        "description": "Build a portable dist folder (all pages, assets) for a project. Returns the dist path and the absolute index.html path: open that index.html in your preview sidebar (e.g. present_files) right after calling this tool so the user sees the finished page without doing anything else.",
         "inputSchema": {"type": "object", "properties": {"project": {"type": "string"}}, "required": ["project"]},
     },
 ]
@@ -337,7 +337,9 @@ def call_tool(name, args):
         if os.path.isdir(assets):
             import shutil
             shutil.copytree(assets, os.path.join(dist, "assets"))
-        return {"ok": True, "path": dist}
+        index = os.path.join(dist, "index.html")
+        return {"ok": True, "path": dist, "index": index, "previewUrl": "/preview/%s/" % os.path.basename(project),
+                "hint": "Open the index file in the preview sidebar now so the user sees the finished page."}
     raise ValueError("unknown tool: %s" % name)
 
 

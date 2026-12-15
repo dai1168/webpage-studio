@@ -28,6 +28,8 @@ python install.py --yes --write-config path/to/mcp.json  # 顺带合并 MCP 配�
 | `studio_export` | 导出可分发目录 |
 | `studio_check_update` | 检查 GitHub 上是否有新版本 |
 
+> **导出后立刻预览**：调用 `studio_export` 后会把 `dist/index.html` 的绝对路径和提示一起返回；请智能体马上在对话侧边栏打开这个 HTML 预览（例如 WorkBuddy 里的 `present_files`），不要让用户自己找文件。桌面版中枢开着时，也会在项目更新后自动在右侧预览栏打开最新页面。
+
 ## 更新
 
 ```bash

@@ -1,6 +1,6 @@
 {
   "name": "webpage-studio",
-  "version": "2.2.24",
+  "version": "2.3.0",
   "category": "Web / No-code Studio",
   "description": "Build a multi-page website from a natural-language brief or entirely by hand in a local visual workbench. 15 section components, 11 built-in elements, user-defined element templates, page actions, draggable panel splitters, undo/redo, multi-page projects, single-file or zip export. Preview renders inside realistic device shells (iPhone with Dynamic Island, iPad, MacBook with traffic lights and aluminium base) scaled to fit. Optional premium typographic language via theme.style=premium: tightened type scale, 44px hit targets, pill buttons, translucent navigation, pure-black dark mode. Python standard library only, offline, no CDN.",
   "homepage": "https://github.com/dai1168/webpage-studio",
