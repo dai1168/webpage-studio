@@ -37,6 +37,46 @@ PROJECT = ""
 EDITOR_DIR = os.path.join(SKILL, "assets", "workbench")
 LOCK = threading.Lock()
 
+# Unsaved site snapshots rendered purely in memory for the live canvas
+# (POST /api/preview -> GET /live/<page>). Never written to the project.
+LIVE = {"token": 0, "files": {}}
+
+
+def prefs_path():
+    """Per-user editor preferences (outside any project folder)."""
+    base = os.environ.get("LOCALAPPDATA") if os.name == "nt" else None
+    if base:
+        return os.path.join(base, "WebpageStudio", "prefs.json")
+    return os.path.join(os.path.expanduser("~"), ".webpage-studio", "prefs.json")
+
+
+def load_prefs():
+    prefs = {"autosave": True}
+    try:
+        with open(prefs_path(), encoding="utf-8") as fh:
+            data = json.load(fh)
+        if isinstance(data, dict) and isinstance(data.get("autosave"), bool):
+            prefs["autosave"] = data["autosave"]
+    except Exception:
+        pass
+    return prefs
+
+
+def save_prefs(updates):
+    prefs = load_prefs()
+    if isinstance(updates, dict) and isinstance(updates.get("autosave"), bool):
+        prefs["autosave"] = updates["autosave"]
+    try:
+        path = prefs_path()
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(prefs, fh, ensure_ascii=False, indent=2)
+        os.replace(tmp, path)
+    except OSError:
+        pass
+    return prefs
+
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
@@ -130,12 +170,24 @@ class Handler(BaseHTTPRequestHandler):
             if target and os.path.isdir(target):
                 target = os.path.join(target, "index.html")
             return self._file(target)
+        if path.startswith("/live/"):
+            rel = path[len("/live/"):] or "index.html"
+            html = LIVE["files"].get(rel)
+            if html is not None:
+                return self._send(200, html, "text/html; charset=utf-8")
+            # relative assets (assets/images/...) resolve under /live/ as well
+            target = safe_path(PROJECT, rel)
+            if target and os.path.isdir(target):
+                target = os.path.join(target, "index.html")
+            return self._file(target)
         if path == "/api/site":
             return self._json(normalize(self._load_site()))
         if path == "/api/schema":
             return self._json(public_schema(load_elements(PROJECT)))
         if path == "/api/elements":
             return self._json({"ok": True, "elements": load_elements(PROJECT)})
+        if path == "/api/prefs":
+            return self._json(dict(ok=True, **load_prefs()))
         if path == "/api/export":
             return self._export(query)
         return self._err("not found: %s" % path, 404)
@@ -147,6 +199,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/api/save":
                 return self._save()
+            if path == "/api/preview":
+                return self._preview()
+            if path == "/api/prefs":
+                return self._set_prefs()
             if path == "/api/upload":
                 return self._upload()
             if path == "/api/elements":
@@ -194,6 +250,31 @@ class Handler(BaseHTTPRequestHandler):
             "version": int(time.time() * 1000),
             "warnings": warnings,
         })
+
+    def _preview(self):
+        """Render an unsaved site snapshot into memory only.
+
+        Used by the workbench when auto-save is off: the canvas still shows
+        structural changes but site.json / page files stay untouched.
+        """
+        data = json.loads(self._body().decode("utf-8") or "{}")
+        site = data.get("site")
+        if not isinstance(site, dict):
+            return self._err("body must be {site: {...}}")
+        site = normalize(site)
+        elements = load_elements(PROJECT)
+        files = {}
+        for page in site["pages"]:
+            files[page["file"]] = render_page(site, page["id"], elements)
+        with LOCK:
+            LIVE["token"] += 1
+            LIVE["files"] = files
+            token = LIVE["token"]
+        self._json({"ok": True, "token": token, "files": list(files.keys())})
+
+    def _set_prefs(self):
+        data = json.loads(self._body().decode("utf-8") or "{}")
+        self._json(dict(ok=True, **save_prefs(data)))
 
     def _upload(self):
         raw = self._body()

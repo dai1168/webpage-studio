@@ -28,8 +28,15 @@
     <div class="status" id="status">载入中…</div>
 
     <div class="tools">
-      <button class="icon" id="undoBtn" title="撤销 (Ctrl+Z)" disabled>↶</button>
-      <button class="icon" id="redoBtn" title="重做 (Ctrl+Shift+Z)" disabled>↷</button>
+      <label class="autosave" id="autosaveWrap" title="开启：修改后自动写入 site.json。关闭：修改只保留在工作台，点「保存」或按 Ctrl+S 才写入">
+        <input type="checkbox" id="autosaveChk">
+        <span class="switch"></span>
+        <span class="lbl">自动保存</span>
+      </label>
+      <button class="ghost-btn save-btn" id="saveBtn" title="保存到 site.json (Ctrl+S)"><span class="dot"></span>保存</button>
+      <button class="icon" id="undoBtn" title="撤销一步 (Ctrl+Z)" disabled>↶</button>
+      <button class="icon" id="redoBtn" title="重做一步 (Ctrl+Shift+Z)" disabled>↷</button>
+      <button class="ghost-btn hist-btn" id="histBtn" title="操作历史：查看每一步并回到任意一步">历史<span class="hist-count" id="histCount"></span></button>
       <button class="primary-btn" id="exportBtn">导出</button>
     </div>
   </header>
@@ -155,6 +162,17 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<div class="hist-panel" id="histPanel" hidden>
+  <div class="hist-head">
+    <b>操作历史</b>
+    <span class="hist-sub" id="histSub"></span>
+    <button class="icon" id="histClose" title="关闭">✕</button>
+  </div>
+  <div class="hist-body" id="histBody"></div>
+  <div class="hist-foot">点击任意一步即可回到当时的状态；它之后的步骤会保留为「可重做」，随时可以再点回来。</div>
+</div>
+
 <script src="/editor/app.js"></script>
 </body>
 </html>

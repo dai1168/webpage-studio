@@ -22,18 +22,27 @@ const statusEl = $('#status');
 const undoBtn = $('#undoBtn');
 const redoBtn = $('#redoBtn');
 const toastEl = $('#toast');
+const saveBtn = $('#saveBtn');
+const autosaveChk = $('#autosaveChk');
+const histBtn = $('#histBtn');
+const histPanel = $('#histPanel');
+const histBody = $('#histBody');
 
 const state = {
   site: null,
   schema: null,
   selectedId: null,
   pageId: null,
-  undo: [],
-  redo: [],
-  before: null,        // snapshot taken on focus, pushed on first input
-  snapped: false,
+  hist: [],            // [{label, snap, time}] 线性操作历史（第 0 条是初始状态）
+  hpos: 0,             // 当前所处的历史步
+  pendingLabel: null,  // 已登记、尚未落定的操作名称
+  dirty: false,        // 内存里是否有尚未写入 site.json 的修改
+  autosave: true,      // 自动保存开关（服务端按用户持久化）
+  snapped: false,      // 本次聚焦后是否已登记过历史
   needReload: false,
   saveTimer: null,
+  liveTimer: null,
+  live: null,          // {token, files} 未保存状态的内存预览（/live/）
   restoreScroll: 0,
   device: 'desktop',
   tab: 'content',
@@ -41,6 +50,19 @@ const state = {
   vp: { w: 1512, h: 982 },
   scale: 1,
   frameKind: 'laptop',
+};
+
+const MAX_HISTORY = 100;      // 最多保留 100 步（另加初始状态）
+const MERGE_WINDOW_MS = 900;  // 同名连续操作（滑块/输入）合并成一步的窗口
+
+/* 字段/属性键 → 中文名，用于给历史步骤起可读的名字 */
+const FIELD_NAMES = {
+  title: '标题', eyebrow: '引导语', subtitle: '副标题', text: '文字', body: '正文',
+  name: '名称', role: '职位', quote: '引言', question: '问题', answer: '答案',
+  price: '价格', label: '标签', url: '链接', media: '图片', image: '图片',
+  avatar: '头像', caption: '说明', desc: '描述', html: '内容', items: '条目',
+  note: '备注', badge: '徽章', stat: '数据', value: '数值', step: '步骤',
+  cta: '按钮', placeholder: '占位符', options: '选项',
 };
 
 /* --------------------------------------------------------------- helpers */
@@ -66,6 +88,43 @@ function setPath(obj, path, value) {
 
 function compOf(type) {
   return (state.schema.components || []).find((c) => c.type === type) || {};
+}
+
+/* Human readable name of the field a control belongs to (for history labels) */
+function paletteLabel(node) {
+  const row = node && node.closest ? node.closest('.palette-row') : null;
+  const lbl = row ? row.querySelector('.lbl') : null;
+  return lbl ? lbl.textContent.trim() : '';
+}
+
+function fieldLabel(el) {
+  if (el) {
+    const box = el.closest ? el.closest('.field') : null;
+    const lab = box && box.querySelector('label');
+    const txt = lab ? (lab.textContent || '').trim() : '';
+    if (txt) return txt.slice(0, 20);
+    const p = el.dataset ? (el.dataset.path || el.dataset.clearImg || el.dataset.upload || '') : '';
+    if (p) {
+      const key = p.split('.').pop();
+      if (/^\d+$/.test(key)) {
+        const prev = p.split('.').slice(-2)[0];
+        return FIELD_NAMES[prev] || prev || '内容';
+      }
+      return FIELD_NAMES[key] || key;
+    }
+  }
+  return '内容';
+}
+
+function itemLabelOf(item) {
+  const b = item && item.querySelector('.list-item-head b');
+  return b ? b.textContent.trim() : '列表项';
+}
+
+function sectionLabel(sec) {
+  if (!sec) return '区块';
+  const meta = compOf(sec.type);
+  return meta.label || sec.type || '区块';
 }
 
 function page() {
@@ -114,25 +173,43 @@ function toast(text) {
 
 /* ------------------------------------------------------------------- init */
 
-window.addEventListener('beforeunload', () => {
-  if (!state.saveTimer || !state.site) return;
-  clearTimeout(state.saveTimer);
-  try {
-    const blob = new Blob([JSON.stringify({ site: state.site })], { type: 'application/json' });
-    navigator.sendBeacon('/api/save', blob);
-  } catch (e) {}
+window.addEventListener('beforeunload', (e) => {
+  if (!state.site) return;
+  if (state.autosave) {
+    // 自动保存开着：把还在防抖里的修改用 beacon 送出去
+    if (!state.dirty && !state.saveTimer) return;
+    clearTimeout(state.saveTimer);
+    state.saveTimer = null;
+    flushPending();
+    try {
+      const blob = new Blob([JSON.stringify({ site: state.site })], { type: 'application/json' });
+      navigator.sendBeacon('/api/save', blob);
+    } catch (err) {}
+    return;
+  }
+  // 自动保存关着：绝不偷偷写盘，只提醒用户还有未保存的修改
+  if (state.dirty) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
 });
 
 async function init() {
   try {
-    const [site, schema, elems] = await Promise.all([
+    const [site, schema, elems, prefs] = await Promise.all([
       fetch('/api/site').then((r) => r.json()),
       fetch('/api/schema').then((r) => r.json()),
       fetch('/api/elements').then((r) => r.json()).catch(() => ({ elements: [] })),
+      fetch('/api/prefs').then((r) => r.json()).catch(() => ({ autosave: true })),
     ]);
     state.site = site;
     state.schema = schema;
     state.customEls = elems.elements || [];
+    state.autosave = !(prefs && prefs.autosave === false);
+    state.hist = [{ label: '初始状态', snap: JSON.stringify(site), time: Date.now() }];
+    state.hpos = 0;
+    state.dirty = false;
+    state.pendingLabel = null;
     state.pageId = (site.pages[0] || {}).id || null;
     try {
       const saved = JSON.parse(localStorage.getItem('ws.vp') || 'null');
@@ -144,6 +221,8 @@ async function init() {
     renderPageBar();
     renderAll();
     bind();
+    updateSaveUI();
+    updateHist();
     const qp = new URLSearchParams(location.search);
     if (qp.get('mode') === 'preview') {
       state.vpKind = qp.get('device') || null;
@@ -262,7 +341,7 @@ function addElement(kind) {
   const sec = selected();
   const meta = (state.schema.elements || []).find((e) => e.type === kind);
   if (!sec || !meta) return;
-  pushHistory();
+  pushHistory('添加元素「' + (meta.label || kind) + '」');
   sec.props.items = sec.props.items || [];
   sec.props.items.push(deep(meta.defaults));
   renderInspector();
@@ -575,7 +654,9 @@ function renderTheme() {
 
   const hint = document.createElement('p');
   hint.className = 'hint';
-  hint.textContent = '主题改动会立即反映到画布，并自动保存到 site.json。';
+  hint.textContent = state.autosave
+    ? '主题改动会立即反映到画布，并自动保存到 site.json。'
+    : '主题改动会立即反映到画布；自动保存已关闭，点「保存」或按 Ctrl+S 才会写入 site.json。';
   themePane.appendChild(hint);
 }
 
@@ -622,27 +703,204 @@ function applyThemeVars() {
 
 /* ---------------------------------------------------------------- saving */
 
-function pushHistory(snapshot) {
-  state.undo.push(snapshot || JSON.stringify(state.site));
-  if (state.undo.length > 60) state.undo.shift();
-  state.redo.length = 0;
+/* History model: a linear timeline of states.
+   hist[0] is the state the project was opened with; hist[i] is the state
+   after operation i. hpos points at the current state. Any earlier/later
+   entry can be restored by clicking it (jumpHistory). */
+
+function pushHistory(label) {
+  flushPending();
+  state.pendingLabel = label || '编辑';
+}
+
+/* Turn the pending operation into a history entry using the current state.
+   Consecutive identical labels within MERGE_WINDOW_MS fold into one step
+   (slider drags, colour pickers, typing bursts). */
+function flushPending() {
+  const label = state.pendingLabel;
+  if (!label) return false;
+  const snap = JSON.stringify(state.site);
+  const cur = state.hist[state.hpos];
+  if (cur && cur.snap === snap) { state.pendingLabel = null; return false; }
+  const hadFuture = state.hpos < state.hist.length - 1;
+  if (hadFuture) state.hist.length = state.hpos + 1;   // 新操作丢弃“可重做”分支
+  const last = state.hist[state.hpos];
+  const now = Date.now();
+  // 只有本来就处于最新一步时才合并同名连续操作；从历史中间岔出去的新操作一定是独立一步
+  if (!hadFuture && last && state.hpos === state.hist.length - 1 && state.hpos > 0 &&
+      last.label === label && now - last.time < MERGE_WINDOW_MS) {
+    last.snap = snap;
+    last.time = now;
+  } else {
+    state.hist.push({ label: label, snap: snap, time: now });
+    if (state.hist.length > MAX_HISTORY + 1) {
+      state.hist.splice(1, state.hist.length - (MAX_HISTORY + 1));
+    }
+    state.hpos = state.hist.length - 1;
+  }
+  state.pendingLabel = null;
   updateHist();
+  return true;
+}
+
+/* Called on every edit: finalises a new step, or folds the change into the
+   current step when it is a continuation (more keystrokes, dragging). */
+function touchHistory() {
+  if (state.pendingLabel) { flushPending(); return; }
+  if (state.hpos === state.hist.length - 1) {
+    const cur = state.hist[state.hpos];
+    if (cur) {
+      const snap = JSON.stringify(state.site);
+      if (snap !== cur.snap) { cur.snap = snap; renderHistoryList(); }
+    }
+  }
 }
 
 function updateHist() {
-  undoBtn.disabled = !state.undo.length;
-  redoBtn.disabled = !state.redo.length;
+  const canUndo = state.hpos > 0;
+  const canRedo = state.hpos < state.hist.length - 1;
+  undoBtn.disabled = !canUndo;
+  redoBtn.disabled = !canRedo;
+  const badge = $('#histCount');
+  if (badge) {
+    const total = state.hist.length - 1;
+    badge.textContent = total > 0 ? state.hpos + '/' + total : '';
+  }
+  if (histPanel && !histPanel.hidden) renderHistoryList();
+}
+
+function renderHistoryList() {
+  if (!histBody) return;
+  const cur = state.hpos;
+  histBody.innerHTML = state.hist.map((h, i) => {
+    const t = new Date(h.time);
+    const hh = [t.getHours(), t.getMinutes(), t.getSeconds()]
+      .map((n) => String(n).padStart(2, '0')).join(':');
+    const cls = i === cur ? ' cur' : (i > cur ? ' future' : '');
+    const tag = i === cur ? '<em class="tag cur-tag">当前</em>'
+      : (i > cur ? '<em class="tag future-tag">可重做</em>' : '');
+    return '<button type="button" class="hist-item' + cls + '" data-pos="' + i + '" title="' + esc(h.label) + '">' +
+      '<i class="dot"></i><span class="idx">' + i + '</span>' +
+      '<span class="lb">' + esc(h.label) + '</span>' + tag +
+      '<time>' + hh + '</time></button>';
+  }).join('');
+  const sub = $('#histSub');
+  if (sub) {
+    sub.textContent = '可撤回 ' + cur + ' 步 · 可重做 ' + (state.hist.length - 1 - cur) + ' 步';
+  }
+  const curEl = histBody.querySelector('.hist-item.cur');
+  if (curEl) curEl.scrollIntoView({ block: 'nearest' });
+}
+
+function openHistory() {
+  if (!histPanel) return;
+  flushPending();
+  histPanel.hidden = false;
+  histBtn.classList.add('on');
+  renderHistoryList();
+}
+
+function closeHistory() {
+  if (!histPanel) return;
+  histPanel.hidden = true;
+  histBtn.classList.remove('on');
+}
+
+/* Restore the state at timeline position `pos` — this is how undo, redo and
+   "click any step" all work. Steps after pos stay listed as redo-able. */
+function jumpHistory(pos) {
+  flushPending();
+  if (pos < 0 || pos >= state.hist.length || pos === state.hpos) { updateHist(); return; }
+  state.hpos = pos;
+  state.site = JSON.parse(state.hist[pos].snap);
+  state.pendingLabel = null;
+  state.snapped = false;
+  if (!state.site.pages.some((p) => p.id === state.pageId)) {
+    state.pageId = ((state.site.pages || [])[0] || {}).id || null;
+  }
+  if (!pageSections().some((s) => s.id === state.selectedId)) {
+    state.selectedId = (pageSections()[0] || {}).id || null;
+  }
+  renderPageBar();
+  renderAll();
+  updateHist();
+  scheduleSave(true);
+  toast('第 ' + pos + ' 步：' + state.hist[pos].label);
+}
+
+/* ------------------------------------------------------- autosave / dirty */
+
+function updateSaveUI() {
+  if (saveBtn) {
+    saveBtn.classList.toggle('dirty', state.dirty);
+    saveBtn.title = state.dirty
+      ? '有未保存的修改 — 点击保存到 site.json (Ctrl+S)'
+      : '保存到 site.json (Ctrl+S)';
+  }
+  if (autosaveChk) autosaveChk.checked = state.autosave;
+  document.body.classList.toggle('autosave-off', !state.autosave);
+}
+
+function setDirty(v) {
+  state.dirty = !!v;
+  updateSaveUI();
+}
+
+function setAutosave(on, persist) {
+  state.autosave = !!on;
+  if (!state.autosave) {
+    // 关闭自动保存：取消还没触发的自动保存，改动只留在内存里
+    if (state.saveTimer) { clearTimeout(state.saveTimer); state.saveTimer = null; }
+    if (state.dirty) setStatus('未保存的修改', 'warn');
+  } else {
+    // 开启自动保存：把挂起的修改立刻写入 site.json
+    if (state.dirty) {
+      clearTimeout(state.saveTimer);
+      saveExplicit();
+    }
+  }
+  updateSaveUI();
+  if (state.site && state.schema) renderTheme();
+  toast(state.autosave ? '已开启自动保存：修改会自动写入 site.json' : '已关闭自动保存：修改只在点击「保存」或 Ctrl+S 时写入');
+  if (persist !== false) {
+    fetch('/api/prefs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ autosave: state.autosave }),
+    }).catch(() => {});
+  }
 }
 
 function scheduleSave(reload) {
+  if (!state.site) return;
   if (reload) state.needReload = true;
+  touchHistory();
+  setDirty(true);
+  if (!state.autosave) {
+    // 自动保存已关闭：绝不写盘，只把结构变化推到内存预览（/live/）
+    if (state.saveTimer) { clearTimeout(state.saveTimer); state.saveTimer = null; }
+    setStatus('未保存的修改', 'warn');
+    if (state.needReload) scheduleLiveRefresh(420);
+    return;
+  }
   setStatus('编辑中…');
   clearTimeout(state.saveTimer);
   state.saveTimer = setTimeout(save, 550);
 }
 
+/* Explicit save (button / Ctrl+S / export / turning auto-save back on):
+   ends the current edit gesture, so further edits start a new history step. */
+function saveExplicit() {
+  state.snapped = false;
+  return save();
+}
+
 async function save() {
-  if (!state.site) return;
+  if (!state.site) return false;
+  if (state.saveTimer) { clearTimeout(state.saveTimer); state.saveTimer = null; }
+  clearTimeout(state.liveTimer);
+  state.liveTimer = null;
+  flushPending();
   setStatus('保存中…');
   try {
     const res = await fetch('/api/save', {
@@ -652,13 +910,69 @@ async function save() {
     });
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || '保存失败');
+    state.live = null;           // 磁盘已与内存一致，不再需要内存预览
+    setDirty(false);
     const warns = data.warnings || [];
     setStatus('已保存' + (warns.length ? ' · ' + warns.length + ' 条提示' : ''), warns.length ? 'warn' : '');
     if (state.needReload) reloadFrame();
+    return true;
   } catch (e) {
     setStatus('保存失败', 'err');
     toast(e.message);
+    return false;
   }
+}
+
+/* ---------------------------------------------------- live preview (memory) */
+
+let liveSeq = 0;
+
+function scheduleLiveRefresh(delay) {
+  clearTimeout(state.liveTimer);
+  state.liveTimer = setTimeout(() => { state.liveTimer = null; liveRefresh(); }, delay == null ? 420 : delay);
+}
+
+/* Render the unsaved site snapshot in server memory (/live/) without touching
+   site.json or the page files on disk. */
+async function pushLive() {
+  const seq = ++liveSeq;
+  try {
+    const res = await fetch('/api/preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ site: state.site }),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || '预览更新失败');
+    if (seq !== liveSeq) return true;
+    state.live = { token: data.token, files: data.files || [] };
+    return true;
+  } catch (e) {
+    setStatus('预览更新失败', 'err');
+    toast(e.message);
+    return false;
+  }
+}
+
+async function liveRefresh() {
+  if (!state.site || state.autosave) return true;
+  clearTimeout(state.liveTimer);
+  state.liveTimer = null;
+  const ok = await pushLive();
+  if (ok && state.needReload) reloadFrame();
+  return ok;
+}
+
+/* Rebuild the canvas right now: writes site.json only when auto-save is on;
+   otherwise it only refreshes the in-memory preview. */
+async function rebuildNow() {
+  if (state.saveTimer) { clearTimeout(state.saveTimer); state.saveTimer = null; }
+  if (state.autosave) return save();
+  setDirty(true);
+  state.needReload = true;
+  const ok = await pushLive();
+  if (ok && state.needReload) reloadFrame();
+  return ok;
 }
 
 function reloadFrame() {
@@ -668,8 +982,12 @@ function reloadFrame() {
 }
 
 function loadFrame() {
+  const file = pageFile(state.pageId);
+  const useLive = !state.autosave && state.live && (state.live.files || []).indexOf(file) >= 0;
+  const base = useLive ? '/live/' : '/preview/';
   const q = state.mode === 'preview' ? '?v=' : '?edit=1&v=';
-  frame.src = '/preview/' + pageFile(state.pageId) + q + Date.now();
+  const stamp = (useLive ? state.live.token + '-' : '') + Date.now();
+  frame.src = base + file + q + stamp;
 }
 
 /* ------------------------------------------------------------- mutations */
@@ -687,8 +1005,8 @@ function selectSection(id, scroll = false, flashPane) {
   if (scroll !== false) post({ type: 'scroll', id: id });
 }
 
-function commit(fn) {
-  pushHistory();
+function commit(fn, label) {
+  pushHistory(label || '编辑');
   fn();
   renderList();
   renderInspector();
@@ -713,7 +1031,7 @@ function addElementSection(kind) {
     sec.props.items = [deep(meta.defaults)];
     pageSections().push(sec);
     state.selectedId = sec.id;
-  });
+  }, '添加区块「' + (comp.label || '自由区块') + '」');
 }
 
 function addSection(type) {
@@ -728,7 +1046,7 @@ function addSection(type) {
     };
     pageSections().push(sec);
     state.selectedId = sec.id;
-  });
+  }, '添加区块「' + (comp.label || type) + '」');
   $('#addModal').hidden = true;
 }
 
@@ -736,31 +1054,33 @@ function sectionAct(act, id) {
   const sections = pageSections();
   const idx = sections.findIndex((s) => s.id === id);
   if (idx < 0) return;
+  const nm = sectionLabel(sections[idx]);
   if (act === 'del') {
     commit(() => {
       sections.splice(idx, 1);
       const next = sections[Math.max(0, idx - 1)];
       state.selectedId = next ? next.id : null;
-    });
+    }, '删除区块「' + nm + '」');
   } else if (act === 'dup') {
     commit(() => {
       const copy = deep(sections[idx]);
       copy.id = copy.type + '-' + Math.random().toString(36).slice(2, 7);
       sections.splice(idx + 1, 0, copy);
       state.selectedId = copy.id;
-    });
+    }, '复制区块「' + nm + '」');
   } else if (act === 'hide') {
-    commit(() => { sections[idx].hidden = !sections[idx].hidden; });
+    commit(() => { sections[idx].hidden = !sections[idx].hidden; },
+      (sections[idx].hidden ? '显示区块「' : '隐藏区块「') + nm + '」');
   } else if (act === 'up' && idx > 0) {
     commit(() => {
       const [s] = sections.splice(idx, 1);
       sections.splice(idx - 1, 0, s);
-    });
+    }, '上移区块「' + nm + '」');
   } else if (act === 'down' && idx < sections.length - 1) {
     commit(() => {
       const [s] = sections.splice(idx, 1);
       sections.splice(idx + 1, 0, s);
-    });
+    }, '下移区块「' + nm + '」');
   }
 }
 
@@ -851,6 +1171,7 @@ function bind() {
     e.preventDefault();
     const from = Number(dragItem.dataset.index);
     const to = Number(target && target.dataset.index);
+    const movedLabel = itemLabelOf(dragItem);
     dragItem.classList.remove('dragging');
     dragItem = null;
     if (!Number.isInteger(from) || !Number.isInteger(to) || from === to || !target) return;
@@ -858,7 +1179,7 @@ function bind() {
     if (!m) return;
     const arr = ((state.site.pages[+m[1]].sections[+m[2]].props || {}).items) || [];
     if (from < 0 || to < 0 || from >= arr.length || to >= arr.length) return;
-    pushHistory();
+    pushHistory('调整「' + movedLabel + '」顺序');
     arr.splice(to, 0, arr.splice(from, 1)[0]);
     renderInspector();
     scheduleSave(true);
@@ -913,20 +1234,19 @@ function bind() {
       const [moved] = list.splice(from, 1);
       const insert = from < to ? to - 1 : to;
       list.splice(before ? insert : insert + 1, 0, moved);
-    });
+    }, '调整区块顺序');
   });
 
   // inspector inputs
   contentPane.addEventListener('focusin', (e) => {
     if (e.target.matches('[data-path]')) {
-      state.before = JSON.stringify(state.site);
       state.snapped = false;
     }
   });
   contentPane.addEventListener('input', (e) => {
     const el = e.target.closest('[data-path]');
     if (!el) return;
-    if (!state.snapped) { pushHistory(state.before || JSON.stringify(state.site)); state.snapped = true; }
+    if (!state.snapped) { pushHistory('修改「' + fieldLabel(el) + '」'); state.snapped = true; }
     let value;
     if (el.type === 'checkbox') value = el.checked;
     else value = el.value;
@@ -939,7 +1259,7 @@ function bind() {
     const at = e.target.closest('[data-action-type]');
     if (at) {
       const base = at.dataset.actionType;
-      pushHistory();
+      pushHistory('修改「' + fieldLabel(at) + '」');
       setPath(state.site, base + '.type', at.value);
       if (!getPath(state.site, base + '.value')) {
         setPath(state.site, base + '.value', at.value === 'page' ? ((state.site.pages[0] || {}).id || '') : '');
@@ -957,7 +1277,7 @@ function bind() {
       const cur = list[idx];
       const meta = (state.schema.elements || []).find((x) => x.type === vs.value);
       if (!cur || !meta) return;
-      pushHistory();
+      pushHistory('切换元素类型：' + (meta.label || vs.value));
       cur.kind = vs.value;
       Object.keys(meta.defaults).forEach((k) => {
         if (cur[k] === undefined) cur[k] = deep(meta.defaults[k]);
@@ -970,7 +1290,7 @@ function bind() {
     const el = e.target.closest('[data-path]');
     if (!el) return;
     if (el.type === 'checkbox' || el.tagName === 'SELECT') {
-      if (!state.snapped) { pushHistory(state.before || JSON.stringify(state.site)); state.snapped = true; }
+      if (!state.snapped) { pushHistory('修改「' + fieldLabel(el) + '」'); state.snapped = true; }
       const path = el.dataset.path;
       const value = el.type === 'checkbox' ? el.checked : el.value;
       setPath(state.site, path, value);
@@ -998,7 +1318,7 @@ function bind() {
           template[f.key] = f.type === 'switch' ? false : f.type === 'list' ? [] : '';
         });
       }
-      pushHistory();
+      pushHistory('添加' + (add.dataset.itemLabel || '一项'));
       current.push(template);
       setPath(state.site, path, current);
       renderInspector();
@@ -1011,7 +1331,7 @@ function bind() {
       const item = rm.closest('.list-item');
       const path = item.dataset.listPath;
       const idx = Number(item.dataset.index);
-      pushHistory();
+      pushHistory('删除「' + itemLabelOf(item) + '」');
       const list = getPath(state.site, path) || [];
       list.splice(idx, 1);
       renderInspector();
@@ -1027,7 +1347,7 @@ function bind() {
       const list = getPath(state.site, path) || [];
       const target = mv.dataset.act === 'up' ? idx - 1 : idx + 1;
       if (target < 0 || target >= list.length) return;
-      pushHistory();
+      pushHistory((mv.dataset.act === 'up' ? '上移「' : '下移「') + itemLabelOf(item) + '」');
       const [m] = list.splice(idx, 1);
       list.splice(target, 0, m);
       renderInspector();
@@ -1046,7 +1366,7 @@ function bind() {
     const clear = e.target.closest('[data-clearImg]');
     if (clear) {
       const path = clear.dataset.clearImg;
-      pushHistory();
+      pushHistory('清除' + fieldLabel(clear));
       setPath(state.site, path, '');
       const box = clear.closest('.img-field');
       const url = box.querySelector('[data-path]');
@@ -1084,7 +1404,7 @@ function bind() {
       });
       const data = await res.json();
       if (!data.ok) throw new Error(data.error || '上传失败');
-      pushHistory();
+      pushHistory('上传图片');
       setPath(state.site, path, data.url);
       syncInspector(path, data.url);
       const box = file.closest('.img-field');
@@ -1109,14 +1429,13 @@ function bind() {
     if (langBtn) {
       const next = langBtn.dataset.style;
       if ((state.site.theme.style || 'default') === next) return;
-      pushHistory();
+      const st = (state.schema.styles || []).find((x) => x.key === next);
+      pushHistory('切换排版：' + (st ? st.label : next));
       state.site.theme.style = next;
       renderTheme();
-      clearTimeout(state.saveTimer);
-      save().then(() => {
-        state.needReload = false;
-        loadFrame();
-        setStatus(next === 'premium' ? '已切换到 Premium 排版' : '已切换回标准排版');
+      state.needReload = true;
+      rebuildNow().then(() => {
+        setStatus(next === 'premium' ? '已切换到 Premium 排版' : '已切换回标准排版', state.dirty ? 'warn' : '');
       });
       return;
     }
@@ -1125,15 +1444,15 @@ function bind() {
     if (preset) {
       const p = (state.schema.presets || []).find((x) => x.key === preset.dataset.preset);
       if (!p) return;
-      pushHistory();
+      pushHistory('应用主题预设：' + p.label);
       const before = state.site.theme.style || 'default';
       state.site.theme = deep(p.theme);
       renderTheme();
       applyThemeVars();
-      // a preset can switch the visual language; that changes markup, so reload
+      // a preset can switch the visual language; that changes markup, so rebuild
       if ((state.site.theme.style || 'default') !== before) {
-        clearTimeout(state.saveTimer);
-        save().then(() => { state.needReload = false; loadFrame(); });
+        state.needReload = true;
+        rebuildNow();
       } else {
         scheduleSave(true);
       }
@@ -1146,7 +1465,7 @@ function bind() {
     const key = e.target.closest('[data-theme-key]');
     const font = e.target.closest('[data-themeFont]');
     if (color) {
-      pushHistory();
+      pushHistory('修改颜色·' + (paletteLabel(color) || color.dataset.themeColor));
       state.site.theme.palette[color.dataset.themeColor] = color.value;
       const row = color.closest('.palette-row');
       row.querySelector('[data-themeHex]').value = color.value;
@@ -1156,24 +1475,28 @@ function bind() {
       const v = hex.value.trim();
       if (!/^#?[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(v)) return;
       const val = v[0] === '#' ? v : '#' + v;
-      pushHistory();
+      pushHistory('修改颜色·' + (paletteLabel(hex) || hex.dataset.themeHex));
       state.site.theme.palette[hex.dataset.themeHex] = val;
       hex.closest('.palette-row').querySelector('[data-themeColor]').value = val;
       applyThemeVars();
       scheduleSave();
     } else if (key) {
-      pushHistory();
-      if (key.dataset.themeKey === 'radius' || key.dataset.themeKey === 'maxWidth') {
+      const tk = key.dataset.themeKey;
+      if (tk === 'radius' || tk === 'maxWidth') {
+        pushHistory('调整' + (tk === 'radius' ? '圆角' : '内容宽度'));
         const val = Number(key.value);
-        state.site.theme[key.dataset.themeKey] = val;
+        state.site.theme[tk] = val;
         key.closest('.range-row').querySelector('b').textContent = val + 'px';
       } else {
-        state.site.theme[key.dataset.themeKey] = key.value;
+        pushHistory('调整区块留白');
+        state.site.theme[tk] = key.value;
       }
       applyThemeVars();
       scheduleSave();
     } else if (font) {
-      pushHistory();
+      const frow = font.closest('.field');
+      const fl = frow ? frow.querySelector('label') : null;
+      pushHistory('修改字体·' + ((fl && fl.textContent) || font.dataset.themeFont));
       state.site.theme.fonts = state.site.theme.fonts || {};
       state.site.theme.fonts[font.dataset.themeFont] = font.value;
       applyThemeVars();
@@ -1218,9 +1541,31 @@ function bind() {
   // top actions
   $('#undoBtn').addEventListener('click', undo);
   $('#redoBtn').addEventListener('click', redo);
-  $('#exportBtn').addEventListener('click', () => {
-    if (state.saveTimer) { clearTimeout(state.saveTimer); save(); }
-    window.location.href = '/api/export?download=1';
+  if (autosaveChk) {
+    autosaveChk.addEventListener('change', () => setAutosave(autosaveChk.checked));
+  }
+  if (saveBtn) {
+    saveBtn.addEventListener('click', () => saveExplicit());
+  }
+  if (histBtn) {
+    histBtn.addEventListener('click', () => {
+      if (histPanel.hidden) openHistory(); else closeHistory();
+    });
+  }
+  $('#histClose').addEventListener('click', closeHistory);
+  histBody.addEventListener('click', (e) => {
+    const it = e.target.closest('.hist-item[data-pos]');
+    if (it) jumpHistory(Number(it.dataset.pos));
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (!histPanel || histPanel.hidden) return;
+    if (e.target.closest('#histPanel') || e.target.closest('#histBtn')) return;
+    closeHistory();
+  });
+  $('#exportBtn').addEventListener('click', async () => {
+    // 导出读取磁盘上的 site.json，所以先保存（自动保存关闭时也是显式保存一次）
+    const ok = await saveExplicit();
+    if (ok) window.location.href = '/api/export?download=1';
   });
 
   // pages
@@ -1269,15 +1614,19 @@ function bind() {
   // keyboard
   document.addEventListener('keydown', (e) => {
     const meta = e.ctrlKey || e.metaKey;
-    if (meta && e.key.toLowerCase() === 'z') {
+    const k = (e.key || '').toLowerCase();
+    if (meta && k === 'z') {
       e.preventDefault();
       if (e.shiftKey) redo(); else undo();
-    } else if (meta && e.key.toLowerCase() === 's') {
+    } else if (meta && k === 'y') {
       e.preventDefault();
-      clearTimeout(state.saveTimer);
-      save();
+      redo();
+    } else if (meta && k === 's') {
+      e.preventDefault();
+      saveExplicit();
     } else if (e.key === 'Escape') {
       $('#addModal').hidden = true;
+      closeHistory();
       if (state.mode === 'preview') setMode('edit');
     }
   });
@@ -1295,18 +1644,29 @@ async function setMode(mode) {
   viewportBar.hidden = mode !== 'preview';
   emptyStage.hidden = true;
   clearTimeout(state.saveTimer);
+  state.saveTimer = null;
+  clearTimeout(state.liveTimer);
+  state.liveTimer = null;
+  if (mode === 'preview') closeHistory();
 
   if (mode === 'preview') {
-    await save();
+    if (state.autosave) {
+      await save();
+    } else if (state.dirty) {
+      // 自动保存关闭：不写盘，只把当前状态推到内存预览（/live/）
+      await pushLive();
+    }
+    state.needReload = false;
     applyViewport();
     loadFrame();
     requestAnimationFrame(() => { applyViewport(); requestAnimationFrame(applyViewport); });
     setStatus('预览模式 · 可交互');
   } else {
     resetViewport();
+    state.needReload = false;
     loadFrame();
     renderAll();
-    setStatus('已保存');
+    setStatus(state.dirty ? '未保存的修改' : '已保存', state.dirty ? 'warn' : '');
   }
 }
 
@@ -1412,15 +1772,23 @@ function renderPageBar() {
 
 async function switchPage(id) {
   if (!state.site || id === state.pageId) return;
-  clearTimeout(state.saveTimer);
-  await save();
+  if (state.autosave) {
+    clearTimeout(state.saveTimer);
+    state.saveTimer = null;
+    await save();
+  } else if (state.dirty) {
+    // 自动保存关闭：不写盘，只保证内存预览里是最新的全部页面
+    clearTimeout(state.liveTimer);
+    state.liveTimer = null;
+    await pushLive();
+  }
+  state.needReload = false;
   state.pageId = id;
   normalizeFiles();
   state.selectedId = (pageSections()[0] || {}).id || null;
   renderPageBar();
   renderAll();
   loadFrame();
-  if (state.mode === 'preview') loadFrame();
 }
 
 function openPageModal(mode) {
@@ -1462,6 +1830,7 @@ function onPageAction(e) {
   const idx = pages.findIndex((pg) => pg.id === id);
   if (idx < 0) return;
   const act = btn.dataset.pageAct;
+  pushHistory(act === 'home' ? '设为首页' : act === 'dup' ? '复制页面' : '删除页面');
   if (act === 'home') {
     const [pg] = pages.splice(idx, 1);
     pages.unshift(pg);
@@ -1494,19 +1863,19 @@ async function onPageFoot(e) {
     const inNav = $('#npNav').checked;
     let id = 'page-' + Date.now().toString(36).slice(-4);
     const sections = copy ? deep(pageSections()).map((sec) => Object.assign({}, sec, { id: sec.id + '-' + id })) : [];
+    pushHistory('新建页面「' + name + '」');
     state.site.pages.push({ id: id, name: name, file: id + '.html', inNav: inNav, sections: sections });
     normalizeFiles();
     state.pageId = id;
     state.selectedId = (pageSections()[0] || {}).id || null;
     $('#pageModal').hidden = true;
-    pushHistory();
     renderPageBar();
     renderAll();
     scheduleSave(true);
-    loadFrame();
     return;
   }
   if (e.target.id === 'pgSave') {
+    pushHistory('编辑页面信息');
     $$('.page-row', $('#pageBody')).forEach((row) => {
       const pg = state.site.pages.find((p) => p.id === row.dataset.pageRow);
       if (!pg) return;
@@ -1515,7 +1884,6 @@ async function onPageFoot(e) {
     });
     normalizeFiles();
     $('#pageModal').hidden = true;
-    pushHistory();
     renderPageBar();
     renderAll();
     scheduleSave(true);
@@ -1599,7 +1967,6 @@ function onElementAction(e) {
     html: $('#elHtml').value,
     css: $('#elCss').value,
   };
-  pushHistory();
   if (act.dataset.elAct === 'del' && state.elEdit >= 0) {
     state.customEls.splice(state.elEdit, 1);
   } else if (state.elEdit >= 0) {
@@ -1743,7 +2110,7 @@ function onPreviewMessage(e) {
     post({ type: 'select', id: d.id });
     post({ type: 'selectEl', id: d.id, path: d.path });
   } else if (d.type === 'moveStart') {
-    pushHistory();
+    pushHistory('移动元素位置');
   } else if (d.type === 'moveEl') {
     const si = pageSections().findIndex((s) => s.id === d.id);
     if (si < 0 || !d.path) return;
@@ -1756,12 +2123,13 @@ function onPreviewMessage(e) {
     syncInspector(base + '.y', y);
     scheduleSave();
   } else if (d.type === 'moveEnd') {
+    flushPending();
     toast('元素位置已更新');
   } else if (d.type === 'field') {
     const si = pageSections().findIndex((s) => s.id === d.id);
     if (si < 0) return;
     const abs = 'pages.' + pageIndex() + '.sections.' + si + '.' + d.path;
-    pushHistory();
+    pushHistory('画布改字：' + fieldLabel({ dataset: { path: d.path } }));
     setPath(state.site, abs, d.value);
     syncInspector(abs, d.value);
     scheduleSave();
@@ -1769,26 +2137,11 @@ function onPreviewMessage(e) {
 }
 
 function undo() {
-  if (!state.undo.length) return;
-  state.redo.push(JSON.stringify(state.site));
-  state.site = JSON.parse(state.undo.pop());
-  state.snapped = false;
-  if (!pageSections().some((s) => s.id === state.selectedId)) {
-    state.selectedId = (pageSections()[0] || {}).id || null;
-  }
-  renderAll();
-  scheduleSave(true);
-  updateHist();
+  jumpHistory(state.hpos - 1);
 }
 
 function redo() {
-  if (!state.redo.length) return;
-  state.undo.push(JSON.stringify(state.site));
-  state.site = JSON.parse(state.redo.pop());
-  state.snapped = false;
-  renderAll();
-  scheduleSave(true);
-  updateHist();
+  jumpHistory(state.hpos + 1);
 }
 
 init();
