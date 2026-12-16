@@ -193,8 +193,48 @@ def heartbeat_path():
     return os.path.join(tempfile.gettempdir(), HEARTBEAT_NAME)
 
 
+def _pid_alive(pid):
+    """Is a process with this pid still running? Best effort, never raises."""
+    try:
+        pid = int(pid)
+    except (TypeError, ValueError):
+        return False
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        try:
+            import ctypes
+            SYNCHRONIZE = 0x00100000
+            WAIT_TIMEOUT = 0x00000102
+            k32 = ctypes.windll.kernel32
+            k32.OpenProcess.restype = ctypes.c_void_p
+            k32.OpenProcess.argtypes = [ctypes.c_ulong, ctypes.c_int, ctypes.c_ulong]
+            k32.WaitForSingleObject.restype = ctypes.c_ulong
+            k32.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+            k32.CloseHandle.argtypes = [ctypes.c_void_p]
+            handle = k32.OpenProcess(SYNCHRONIZE, 0, pid)
+            if not handle:
+                return False
+            try:
+                return k32.WaitForSingleObject(handle, 0) == WAIT_TIMEOUT
+            finally:
+                k32.CloseHandle(handle)
+        except Exception:
+            return False
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
 def heartbeat_state(ttl=HEARTBEAT_TTL):
-    """Has an MCP server process checked in recently? Used by the hub badge."""
+    """Has an MCP server process checked in recently? Used by the hub badge.
+
+    The timestamp alone is not enough: a crashed or killed server leaves a
+    fresh-looking file behind for the whole TTL, so also confirm that the pid
+    that wrote it is still running.
+    """
     try:
         with open(heartbeat_path(), "r", encoding="utf-8") as fh:
             data = json.load(fh)
@@ -204,9 +244,10 @@ def heartbeat_state(ttl=HEARTBEAT_TTL):
         age = time.time() - float(data.get("ts") or 0)
     except (TypeError, ValueError):
         return {"alive": False}
+    pid = data.get("pid")
     return {
-        "alive": age <= ttl,
-        "pid": data.get("pid"),
+        "alive": age <= ttl and _pid_alive(pid),
+        "pid": pid,
         "version": data.get("version") or "",
         "workspace": data.get("workspace") or "",
         "age": max(0, int(age)),

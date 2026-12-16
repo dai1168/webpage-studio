@@ -1184,12 +1184,15 @@ async function waitForRestart(u) {
 }
 
 /* ---------- MCP status + connect dialog ---------- */
+function mcpCurrentClients(d) {
+  return ((d && d.clients) || []).filter((c) => c.current && !c.error);
+}
 function mcpSummary(d) {
   if (!d || !d.ok) return '无法读取 MCP 状态';
   if (d.alive) return '智能体已连接（v' + ((d.heartbeat && d.heartbeat.version) || d.version || '') + '）';
-  const cur = (d.clients || []).filter((c) => c.current);
+  const cur = mcpCurrentClients(d);
   const any = (d.clients || []).filter((c) => c.configured);
-  if (cur.length) return '配置已写入 ' + cur.map((c) => c.label).join(' / ') + '，等智能体启动后会自动连接。';
+  if (cur.length) return 'MCP 配置已写好（' + cur.map((c) => c.label).join(' / ') + '），但智能体里的 MCP 服务进程当前没有运行；在智能体里发一句话或重连 MCP 后会自动连上。';
   if (any.length) return '检测到旧配置，点「连接 MCP」更新到当前安装。';
   return '还没有写入 MCP 配置，点「连接 MCP」一键写入。';
 }
@@ -1198,6 +1201,11 @@ function paintMcp() {
   const pill = $('#mcpPill');
   if (!d) { pill.textContent = 'MCP 检测中'; pill.className = 'pill'; }
   else if (d.alive) { pill.textContent = 'MCP 已连接'; pill.className = 'pill ok'; pill.title = '智能体已启动 MCP 服务'; }
+  else if (mcpCurrentClients(d).length) {
+    pill.textContent = 'MCP 已配置 · 待连接';
+    pill.className = 'pill warn';
+    pill.title = '配置已就绪；智能体里的 MCP 服务进程尚未运行，点此查看说明';
+  }
   else { pill.textContent = 'MCP 未连接 · 点此连接'; pill.className = 'pill warn'; pill.title = '点击查看连接方法'; }
   if ($('#mcpLine')) $('#mcpLine').textContent = 'MCP 状态：' + mcpSummary(d);
   if (d && d.config && $('#mcp').value !== d.config) $('#mcp').value = d.config;
@@ -1219,6 +1227,19 @@ async function openMcpDialog() {
     html += '<p><b>智能体已经连上 MCP 了。</b></p>';
     html += '<p>版本 v' + esc((info.heartbeat && info.heartbeat.version) || info.version || '') + '，最近一次心跳 ' + esc(String((info.heartbeat && info.heartbeat.age) || 0)) + ' 秒前，工作区 <code>' + esc(info.workspace || '') + '</code>。</p>';
     html += '<p>在智能体里直接说「用 webpage-studio 做一个……的落地页」就能用。</p>';
+  } else if (mcpCurrentClients(info).length) {
+    html += '<p><b>MCP 配置已经写好，但还没有检测到正在运行的 MCP 服务。</b></p>';
+    html += '<p>桌面应用通过 MCP 服务进程的心跳判断是否连接。WorkBuddy 里显示的「已连接」是连接器配置的状态，如果智能体启动的 <code>mcp_server.py</code> 进程已退出、正在重启，或者还没有被调用，桌面端就会显示待连接。</p>';
+    html += '<p>在智能体里发一句话（或让智能体重连 MCP），几秒内这里通常就会变成「MCP 已连接」。如果一直不变，点「重新检测」；仍然不行就重启一次智能体。</p>';
+    if (clients.length) {
+      html += '<ul class="m-clients">' + clients.map((c) => {
+        let st = '未配置', cls = 'warn';
+        if (c.error) { st = '配置无法解析'; cls = 'bad'; }
+        else if (c.current) { st = '已配置'; cls = 'ok'; }
+        else if (c.configured) { st = '需要更新'; cls = 'warn'; }
+        return '<li><b>' + esc(c.label) + '</b><code>' + esc(c.path) + '</code><span class="st ' + cls + '">' + st + '</span></li>';
+      }).join('') + '</ul>';
+    }
   } else {
     html += '<p>把下面这个 MCP 服务接进你的智能体，它就能直接创建、编辑和导出这里的项目。现在还没有检测到智能体连接：</p>';
     if (clients.length) {
@@ -1234,11 +1255,12 @@ async function openMcpDialog() {
     }
     html += '<p style="margin-top:10px">点「一键写入配置」后，重启智能体（或新开一个对话）。如果智能体提示要信任这个 MCP 服务，点一下「信任 / 允许」即可。</p>';
   }
+  const configuredOk = mcpCurrentClients(info).length > 0;
   const buttons = [{ label: '重新检测', ghost: true, onClick: async () => { await refreshMcp(true); openMcpDialog(); } }];
-  if (!info.alive) buttons.push({ label: '一键写入配置', primary: true, onClick: async () => { await configureMcp(); } });
+  if (!info.alive) buttons.push({ label: configuredOk ? '重写配置' : '一键写入配置', primary: !configuredOk, onClick: async () => { await configureMcp(); } });
   buttons.push({ label: '关闭', value: false });
   openModal({
-    title: info.alive ? 'MCP 已连接' : '连接 MCP',
+    title: info.alive ? 'MCP 已连接' : (configuredOk ? 'MCP 已配置，等待连接' : '连接 MCP'),
     sub: 'MCP 让智能体直接建站', icon: '⇄',
     tone: info.alive ? 'ok' : 'warn',
     html: html, buttons: buttons,
