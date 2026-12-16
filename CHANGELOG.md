@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.7
+
+- 更新检测快路径更稳：`latest.json` 请求超时从 3.5 秒放宽到 4.5 秒，并在网络/TLS 握手失败（非 HTTP 4xx）时快速重试一次，两次都失败才回退 GitHub API；避免网络抖动时明明有静态清单却落到较慢的 API。
+- 顺带：GitHub API `/releases/latest` 在发布后短时间内可能仍返回上一版，静态 `latest.json` 由发布流水线直接写入，版本信息更及时。
+
 ## 2.5.6
 
 - 介绍页（GitHub Pages）加载更快：运行时不再请求 `api.github.com` 改写下载按钮，改为优先读取同源静态 `latest.json`（发布流水线生成，读不到才回退 GitHub API），下载按钮直接指向最新安装包直链；页面配图与视频封面由 PNG/JPG 转成 WebP（hub 77→38 KB、preview-laptop 99→26 KB、preview-phone 202→24 KB、poster 55→14 KB、loop-poster 28→9 KB，首屏同组资源 693 KB → 302 KB，约 −56%）。

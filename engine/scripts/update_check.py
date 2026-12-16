@@ -30,7 +30,8 @@ API_LATEST = "https://api.github.com/repos/%s/releases/latest"
 # Fast path: a static manifest published to GitHub Pages by the release
 # workflow (docs/latest.json), with the GitHub API as fallback.
 PAGES_LATEST = "https://%s.github.io/%s/latest.json"
-FEED_TIMEOUT = 3.5
+FEED_TIMEOUT = 4.5
+FEED_ATTEMPTS = 2     # flaky TLS handshakes: one quick retry before falling back to the API
 CACHE_TTL = 6 * 3600
 CACHE_PATH = os.path.join(tempfile.gettempdir(), "webpage-studio-update.json")
 UA = "webpage-studio-updater"
@@ -154,10 +155,16 @@ def _fetch_feed(slug, timeout=FEED_TIMEOUT):
     back to the GitHub API.
     """
     url = latest_feed_url(slug)
-    try:
-        data = _request_json(url, timeout=max(1.0, timeout))
-    except Exception:
-        return None
+    data = None
+    for attempt in range(max(1, FEED_ATTEMPTS)):
+        try:
+            data = _request_json(url, timeout=max(1.0, timeout))
+            break
+        except urllib.error.HTTPError:
+            return None          # 404 / 403 etc: no point retrying, go to the API
+        except Exception:
+            if attempt + 1 >= FEED_ATTEMPTS:
+                return None
     if not isinstance(data, dict):
         return None
     if data.get("schema") not in (None, 1):

@@ -1,39 +1,34 @@
 {
   "schema": 1,
   "repo": "dai1168/webpage-studio",
-  "tag": "v2.5.6",
-  "latest": "2.5.6",
-  "version": "2.5.6",
-  "published": "2026-12-16T15:09:55Z",
-  "generated": "2026-12-16T15:09:55Z",
-  "url": "https://github.com/dai1168/webpage-studio/releases/tag/v2.5.6",
+  "tag": "v2.5.7",
+  "latest": "2.5.7",
+  "version": "2.5.7",
+  "published": "2026-12-16T15:11:55Z",
+  "generated": "2026-12-16T15:11:55Z",
+  "url": "https://github.com/dai1168/webpage-studio/releases/tag/v2.5.7",
   "page": "https://dai1168.github.io/webpage-studio/",
-  "notes": "- 介绍页（GitHub Pages）加载更快：运行时不再请求 `api.github.com` 改写下载按钮，改为优先读取同源静态 `latest.json`（发布流水线生成，读不到才回退 GitHub API），下载按钮直接指向最新安装包直链；页面配图与视频封面由 PNG/JPG 转成 WebP（hub 77→38 KB、preview-laptop 99→26 KB、preview-phone 202→24 KB、poster 55→14 KB、loop-poster 28→9 KB，首屏同组资源 693 KB → 302 KB，约 −56%）。\n- 更新检测更快更稳：`update_check.py` 先读 `https://dai1168.github.io/webpage-studio/latest.json`（静态 CDN、不受 GitHub API 限流影响，3.5 秒超时），失败或仓库不匹配时自动回退 `api.github.com/releases/latest`；结果新增 `source`（`pages` / `api`），资产可带 `mirror` 与 `sha256`。\n- 应用内更新下载更快：发布流水线把桌面更新包镜像到 `docs/updates/webpage-studio-desktop.zip`，并在 `latest.json` 里给出镜像地址与 sha256；桌面端新增 `download_asset()` 优先走 Pages 镜像（30 秒超时），镜像不可用或校验不符时自动回退 GitHub Release 并重试，校验通过才安装。\n- 发布流水线（`.github/workflows/release.yml`）在发布 Release 后新增步骤：自动生成并提交 `docs/latest.json` 与桌面包镜像到 `main`（`[skip ci]`），GitHub Pages 随之更新；新增 `tools/publish_update_feed.py`，`.gitignore` 放行 `docs/updates/webpage-studio-desktop.zip`。\n- README 演示动图 `docs/media/demo.gif` 由 2.75 MB 压到 1.57 MB（720 宽 / 11 fps / 96 色）。\n- 档案同步：介绍页源项目（`示例项目\\webpage-studio-landing`）与 MCP 工作区里的项目已改用 WebP 资源与新下载脚本，重新导出覆盖 `docs/`。",
+  "notes": "- 更新检测快路径更稳：`latest.json` 请求超时从 3.5 秒放宽到 4.5 秒，并在网络/TLS 握手失败（非 HTTP 4xx）时快速重试一次，两次都失败才回退 GitHub API；避免网络抖动时明明有静态清单却落到较慢的 API。\n- 顺带：GitHub API `/releases/latest` 在发布后短时间内可能仍返回上一版，静态 `latest.json` 由发布流水线直接写入，版本信息更及时。",
   "assets": [
     {
-      "name": "WebpageStudio-Setup-2.5.6.exe",
-      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.6/WebpageStudio-Setup-2.5.6.exe"
+      "name": "WebpageStudio-Setup-2.5.7.exe",
+      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.7/WebpageStudio-Setup-2.5.7.exe"
     },
     {
       "name": "webpage-studio-desktop.zip",
-      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.6/webpage-studio-desktop.zip",
-      "size": 387584,
-      "mirror": "https://dai1168.github.io/webpage-studio/updates/webpage-studio-desktop.zip",
-      "sha256": "d778689e6f69f1db063383fe782602be5132c500613af574fa1d20f37687596f"
+      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.7/webpage-studio-desktop.zip"
     },
     {
       "name": "webpage-studio-skill.zip",
-      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.6/webpage-studio-skill.zip",
-      "size": 156758
+      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.7/webpage-studio-skill.zip"
     },
     {
       "name": "webpage-studio-deepseek.zip",
-      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.6/webpage-studio-deepseek.zip",
-      "size": 173370
+      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.7/webpage-studio-deepseek.zip"
     },
     {
       "name": "SHA256SUMS.txt",
-      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.6/SHA256SUMS.txt"
+      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.7/SHA256SUMS.txt"
     }
   ]
 }
