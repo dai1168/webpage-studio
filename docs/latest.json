@@ -4,8 +4,8 @@
   "tag": "v2.5.8",
   "latest": "2.5.8",
   "version": "2.5.8",
-  "published": "2026-12-16T15:22:14Z",
-  "generated": "2026-12-16T15:22:14Z",
+  "published": "2026-12-16T15:22:49Z",
+  "generated": "2026-12-16T15:22:49Z",
   "url": "https://github.com/dai1168/webpage-studio/releases/tag/v2.5.8",
   "page": "https://dai1168.github.io/webpage-studio/",
   "notes": "- 应用内更新下载增加总时长预算：`download(..., deadline=)` 按整体耗时截断慢速滴流（不再只靠 socket 空闲超时），镜像源单源最多 25 秒、GitHub 源最长 90 秒；镜像太慢或 sha256 校验不符时更快切到下一个源并进入重试。",
@@ -16,15 +16,20 @@
     },
     {
       "name": "webpage-studio-desktop.zip",
-      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.8/webpage-studio-desktop.zip"
+      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.8/webpage-studio-desktop.zip",
+      "size": 387900,
+      "mirror": "https://dai1168.github.io/webpage-studio/updates/webpage-studio-desktop.zip",
+      "sha256": "7bc1ea2c31e9a8595c13eda4749693a5d3885e45d4b82a150b50813d775c703e"
     },
     {
       "name": "webpage-studio-skill.zip",
-      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.8/webpage-studio-skill.zip"
+      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.8/webpage-studio-skill.zip",
+      "size": 157074
     },
     {
       "name": "webpage-studio-deepseek.zip",
-      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.8/webpage-studio-deepseek.zip"
+      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.8/webpage-studio-deepseek.zip",
+      "size": 173686
     },
     {
       "name": "SHA256SUMS.txt",
