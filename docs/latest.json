@@ -1,39 +1,34 @@
 {
   "schema": 1,
   "repo": "dai1168/webpage-studio",
-  "tag": "v2.5.8",
-  "latest": "2.5.8",
-  "version": "2.5.8",
-  "published": "2026-12-16T15:22:49Z",
-  "generated": "2026-12-16T15:22:49Z",
-  "url": "https://github.com/dai1168/webpage-studio/releases/tag/v2.5.8",
+  "tag": "v2.5.9",
+  "latest": "2.5.9",
+  "version": "2.5.9",
+  "published": "2026-12-16T15:31:46Z",
+  "generated": "2026-12-16T15:31:46Z",
+  "url": "https://github.com/dai1168/webpage-studio/releases/tag/v2.5.9",
   "page": "https://dai1168.github.io/webpage-studio/",
-  "notes": "- 应用内更新下载增加总时长预算：`download(..., deadline=)` 按整体耗时截断慢速滴流（不再只靠 socket 空闲超时），镜像源单源最多 25 秒、GitHub 源最长 90 秒；镜像太慢或 sha256 校验不符时更快切到下一个源并进入重试。",
+  "notes": "- 修复应用内更新偶发「下载完走到重启却打不开应用」的问题：旧窗口关闭后 `WebpageStudio.exe` 等文件可能仍被系统占用几秒，更新助手 `APPLY_HELPER` 现在会等待并重试覆盖（每个文件最多约 30 秒），不再因 `WinError 32` 中途失败把安装目录留在半更新状态；即使个别文件最终仍被占用，也会写入 `%TEMP%\\webpage-studio-update-error.log` 并继续重启应用。",
   "assets": [
     {
-      "name": "WebpageStudio-Setup-2.5.8.exe",
-      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.8/WebpageStudio-Setup-2.5.8.exe"
+      "name": "WebpageStudio-Setup-2.5.9.exe",
+      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.9/WebpageStudio-Setup-2.5.9.exe"
     },
     {
       "name": "webpage-studio-desktop.zip",
-      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.8/webpage-studio-desktop.zip",
-      "size": 387900,
-      "mirror": "https://dai1168.github.io/webpage-studio/updates/webpage-studio-desktop.zip",
-      "sha256": "7bc1ea2c31e9a8595c13eda4749693a5d3885e45d4b82a150b50813d775c703e"
+      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.9/webpage-studio-desktop.zip"
     },
     {
       "name": "webpage-studio-skill.zip",
-      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.8/webpage-studio-skill.zip",
-      "size": 157074
+      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.9/webpage-studio-skill.zip"
     },
     {
       "name": "webpage-studio-deepseek.zip",
-      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.8/webpage-studio-deepseek.zip",
-      "size": 173686
+      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.9/webpage-studio-deepseek.zip"
     },
     {
       "name": "SHA256SUMS.txt",
-      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.8/SHA256SUMS.txt"
+      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.9/SHA256SUMS.txt"
     }
   ]
 }

@@ -128,6 +128,21 @@ def alive(port):
         return False
 
 
+def copy_with_retry(src, dst, tries=60, delay=0.5):
+    """Windows may still hold WebpageStudio.exe / a file for a few seconds
+    after the old window closes; wait for the lock to clear instead of
+    aborting half-way through an update."""
+    last = None
+    for _ in range(tries):
+        try:
+            shutil.copy2(src, dst)
+            return
+        except (PermissionError, OSError) as exc:
+            last = exc
+            time.sleep(delay)
+    raise OSError("cannot overwrite %s: %s" % (dst, last))
+
+
 def merge(src, dest):
     skip = {"__pycache__", ".git"}
     for root, dirs, files in os.walk(src):
@@ -138,7 +153,7 @@ def merge(src, dest):
         for name in files:
             if name.endswith(".pyc"):
                 continue
-            shutil.copy2(os.path.join(root, name), os.path.join(target_dir, name))
+            copy_with_retry(os.path.join(root, name), os.path.join(target_dir, name))
 
 
 def main():
@@ -153,7 +168,15 @@ def main():
             break
         time.sleep(0.2)
     time.sleep(0.2)
-    merge(args.pkg, args.dest)
+    try:
+        merge(args.pkg, args.dest)
+    except Exception as exc:  # keep the app usable: note the problem, still relaunch
+        try:
+            import tempfile
+            with open(os.path.join(tempfile.gettempdir(), "webpage-studio-update-error.log"), "a", encoding="utf-8") as fh:
+                fh.write("%s\n" % exc)
+        except Exception:
+            pass
     for _ in range(160):
         if not alive(args.port):
             break
