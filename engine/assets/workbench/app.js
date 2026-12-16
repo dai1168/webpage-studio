@@ -2071,7 +2071,29 @@ function openAdd() {
   $('#addModal').hidden = false;
 }
 
+/* Forward Ctrl/Cmd+Z / Ctrl+Shift+Z / Ctrl+Y pressed inside the canvas iframe
+   (same-origin preview page) to the workbench undo/redo. While the canvas text
+   is being edited in place or a form control has focus, the native behaviour
+   is left alone. */
+function bindFrameShortcuts() {
+  let doc;
+  try { doc = frame.contentDocument; } catch (e) { return; }
+  if (!doc || doc.__wsShortcuts) return;
+  doc.__wsShortcuts = true;
+  doc.addEventListener('keydown', (e) => {
+    const meta = e.ctrlKey || e.metaKey;
+    if (!meta) return;
+    const k = (e.key || '').toLowerCase();
+    if (k !== 'z' && k !== 'y') return;
+    const ae = doc.activeElement;
+    if (ae && (ae.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) return;
+    e.preventDefault();
+    if (k === 'y' || e.shiftKey) redo(); else undo();
+  });
+}
+
 function onFrameLoad() {
+  bindFrameShortcuts();
   post({ type: 'select', id: state.selectedId });
   applyThemeVars();
   if (state.restoreScroll) {

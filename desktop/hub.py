@@ -802,7 +802,8 @@ HUB_HTML = r"""<!DOCTYPE html>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink)}
-header{display:flex;align-items:center;gap:10px;padding:14px 28px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header{display:flex;align-items:center;gap:10px;padding:14px 28px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;z-index:40;transition:box-shadow .15s ease}
+body.scrolled header{box-shadow:0 10px 26px -20px rgba(20,22,40,.5)}
 .ver{font-size:10.5px;padding:2px 7px;border-radius:99px;background:#ececf3;color:var(--muted)}
 .upd{padding:5px 11px;border:1px solid var(--line);background:#fff;border-radius:7px;font-size:11.5px;cursor:pointer}
 .upd.on{border-color:var(--accent);color:var(--accent);background:#eef0ff}
@@ -1404,6 +1405,13 @@ function bind() {
     fetch('/api/reveal', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ name: b.dataset.dir }) });
   }));
 }
+
+/* ---------- sticky header shadow (topbar stays pinned while scrolling) ---------- */
+function syncHeaderShadow() {
+  document.body.classList.toggle('scrolled', (window.scrollY || document.documentElement.scrollTop || 0) > 2);
+}
+window.addEventListener('scroll', syncHeaderShadow, { passive: true });
+syncHeaderShadow();
 
 /* ---------- preview sidebar ---------- */
 let previewName = null;

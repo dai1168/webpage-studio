@@ -55,8 +55,11 @@ b { font-weight: 600; }
   padding: 0 16px;
   background: var(--ui-panel);
   border-bottom: 1px solid var(--ui-line);
-  position: relative;
-  z-index: 5;
+  /* 顶栏永远钉在最上方：无论内容区怎么滚动（或未来布局变化）都不移动 */
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  flex: none;
 }
 
 .brand { display: flex; align-items: center; gap: 10px; min-width: 210px; border: 0; background: none; color: inherit; font: inherit; text-align: left; padding: 0; cursor: pointer; }
