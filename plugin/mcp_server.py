@@ -22,6 +22,16 @@ import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+# Windows pipes default to the ANSI code page (cp936 on Chinese systems), which
+# garbles or crashes UTF-8 JSON-RPC traffic as soon as Chinese text appears
+# (tool results with curly quotes / ©, Chinese arguments from the client).
+# Force UTF-8 on all three stdio streams for this process.
+for _stream in (sys.stdin, sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 APP = os.path.dirname(os.path.abspath(__file__))
 ENGINE = os.path.join(APP, "engine")
 SCRIPTS = os.path.join(ENGINE, "scripts")
