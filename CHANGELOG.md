@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.6
+
+- 介绍页（GitHub Pages）加载更快：运行时不再请求 `api.github.com` 改写下载按钮，改为优先读取同源静态 `latest.json`（发布流水线生成，读不到才回退 GitHub API），下载按钮直接指向最新安装包直链；页面配图与视频封面由 PNG/JPG 转成 WebP（hub 77→38 KB、preview-laptop 99→26 KB、preview-phone 202→24 KB、poster 55→14 KB、loop-poster 28→9 KB，首屏同组资源 693 KB → 302 KB，约 −56%）。
+- 更新检测更快更稳：`update_check.py` 先读 `https://dai1168.github.io/webpage-studio/latest.json`（静态 CDN、不受 GitHub API 限流影响，3.5 秒超时），失败或仓库不匹配时自动回退 `api.github.com/releases/latest`；结果新增 `source`（`pages` / `api`），资产可带 `mirror` 与 `sha256`。
+- 应用内更新下载更快：发布流水线把桌面更新包镜像到 `docs/updates/webpage-studio-desktop.zip`，并在 `latest.json` 里给出镜像地址与 sha256；桌面端新增 `download_asset()` 优先走 Pages 镜像（30 秒超时），镜像不可用或校验不符时自动回退 GitHub Release 并重试，校验通过才安装。
+- 发布流水线（`.github/workflows/release.yml`）在发布 Release 后新增步骤：自动生成并提交 `docs/latest.json` 与桌面包镜像到 `main`（`[skip ci]`），GitHub Pages 随之更新；新增 `tools/publish_update_feed.py`，`.gitignore` 放行 `docs/updates/webpage-studio-desktop.zip`。
+- README 演示动图 `docs/media/demo.gif` 由 2.75 MB 压到 1.57 MB（720 宽 / 11 fps / 96 色）。
+- 档案同步：介绍页源项目（`示例项目\webpage-studio-landing`）与 MCP 工作区里的项目已改用 WebP 资源与新下载脚本，重新导出覆盖 `docs/`。
+
 ## 2.5.5
 
 - 工作台顶栏新增「自动保存」开关（默认开启，按用户记忆在系统应用数据目录，不写进项目文件夹）和「保存」按钮（Ctrl/Cmd+S，蓝点表示有未保存修改）。关闭自动保存后，任何操作都不会写 `site.json` 或重建页面文件：文字/主题仍实时改画布，结构变化通过新增的 `POST /api/preview` + `GET /live/<页面>` 在服务端内存里渲染，不动磁盘；切到预览模式、切页面、撤销重做同样只走内存预览；导出前会显式保存一次；有未保存修改时离开页面会提醒。重新打开自动保存会立刻把挂起的修改写盘。

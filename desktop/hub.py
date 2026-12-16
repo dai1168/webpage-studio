@@ -715,7 +715,7 @@ def start_update():
 def _apply_update(result, asset):
     tmpdir = tempfile.mkdtemp(prefix="ws-update-")
     try:
-        from update_check import download  # noqa: E402
+        from update_check import download_asset  # noqa: E402
         latest = result.get("latest") or ""
         zip_path = os.path.join(tmpdir, asset.get("name") or "update.zip")
         total_hint = int(asset.get("size") or 0)
@@ -729,15 +729,15 @@ def _apply_update(result, asset):
             else:
                 _set_job(phase="downloading", message="正在下载 v%s…" % latest)
 
-        # GitHub asset downloads can be slow or flaky; retry a few times
-        # before giving up so a transient 502/timeout does not fail the update.
+        # Prefer the Pages mirror, fall back to GitHub; retry a few times so a
+        # transient 502/timeout on either source does not fail the update.
         last_exc = None
         for attempt in range(1, 4):
             try:
                 if attempt > 1:
                     _set_job(phase="downloading", percent=0,
                              message="下载中断，正在重试（第 %d 次）…" % attempt)
-                download(asset["url"], zip_path, timeout=90, progress=on_progress)
+                download_asset(asset, zip_path, timeout=90, progress=on_progress)
                 last_exc = None
                 break
             except Exception as exc:  # noqa: BLE001

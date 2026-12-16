@@ -68,6 +68,16 @@ jobs:
             out/webpage-studio-desktop.zip
             out/webpage-studio-deepseek.zip
 
+      - name: Publish fast update feed and download mirror
+        run: |
+          python tools/publish_update_feed.py "${{ steps.ver.outputs.tag }}" "${{ steps.ver.outputs.version }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/latest.json docs/updates/webpage-studio-desktop.zip
+          if git diff --cached --quiet; then echo "update feed unchanged"; exit 0; fi
+          git commit -m "chore: refresh update feed for ${{ steps.ver.outputs.tag }} [skip ci]"
+          git push origin HEAD:main
+
   exe:
     needs: build
     runs-on: windows-latest

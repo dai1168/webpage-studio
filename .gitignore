@@ -11,6 +11,8 @@ out/
 .stage/
 dist/
 *.zip
+# update feed mirror served by GitHub Pages (updated by the release workflow)
+!docs/updates/webpage-studio-desktop.zip
 *.tmp
 *.old-*
 
