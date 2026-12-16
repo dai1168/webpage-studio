@@ -4,8 +4,8 @@
   "tag": "v2.5.9",
   "latest": "2.5.9",
   "version": "2.5.9",
-  "published": "2026-12-16T15:31:46Z",
-  "generated": "2026-12-16T15:31:46Z",
+  "published": "2026-12-16T15:32:08Z",
+  "generated": "2026-12-16T15:32:08Z",
   "url": "https://github.com/dai1168/webpage-studio/releases/tag/v2.5.9",
   "page": "https://dai1168.github.io/webpage-studio/",
   "notes": "- 修复应用内更新偶发「下载完走到重启却打不开应用」的问题：旧窗口关闭后 `WebpageStudio.exe` 等文件可能仍被系统占用几秒，更新助手 `APPLY_HELPER` 现在会等待并重试覆盖（每个文件最多约 30 秒），不再因 `WinError 32` 中途失败把安装目录留在半更新状态；即使个别文件最终仍被占用，也会写入 `%TEMP%\\webpage-studio-update-error.log` 并继续重启应用。",
@@ -16,15 +16,20 @@
     },
     {
       "name": "webpage-studio-desktop.zip",
-      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.9/webpage-studio-desktop.zip"
+      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.9/webpage-studio-desktop.zip",
+      "size": 388125,
+      "mirror": "https://dai1168.github.io/webpage-studio/updates/webpage-studio-desktop.zip",
+      "sha256": "ed5a754dc72d29954482fd5c89c2c4054ee59cee934e87f75105caf9c9d4e856"
     },
     {
       "name": "webpage-studio-skill.zip",
-      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.9/webpage-studio-skill.zip"
+      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.9/webpage-studio-skill.zip",
+      "size": 157074
     },
     {
       "name": "webpage-studio-deepseek.zip",
-      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.9/webpage-studio-deepseek.zip"
+      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.9/webpage-studio-deepseek.zip",
+      "size": 173686
     },
     {
       "name": "SHA256SUMS.txt",
