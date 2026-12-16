@@ -882,6 +882,12 @@ dialog menu button.primary{background:var(--accent);color:#fff;border-color:var(
 .m-clients li .st.ok{color:#1d7a4a}
 .m-clients li .st.warn{color:#9a5b12}
 .m-clients li .st.bad{color:#b23c3c}
+.mcp-notice{margin:0 0 10px;padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.6;border:1px solid var(--line);background:#fafafc;color:#4a4c5c}
+.mcp-notice:empty{display:none}
+.mcp-notice.checking{background:#f4f5ff;border-color:#dfe2ff;color:#3f4bb8}
+.mcp-notice.ok{background:#f0faf4;border-color:#bfe3cf;color:#1d7a4a}
+.mcp-notice.warn{background:#fff8ec;border-color:#f0d9b5;color:#9a5b12}
+.mcp-notice.bad{background:#fdeeee;border-color:#f3caca;color:#a53232}
 .m-check{display:flex;gap:8px;align-items:flex-start;margin:12px 22px 0;font-size:12px;color:#3c3e4d;cursor:pointer}
 .m-check input{margin-top:3px;flex:none}
 .m-bar{margin:14px 22px 0;height:6px;border-radius:99px;background:#ececf3;overflow:hidden}
@@ -993,7 +999,7 @@ function mkBtn(label, cls, fn) {
   const b = document.createElement('button');
   b.type = 'button'; b.textContent = label;
   if (cls) b.className = cls;
-  b.addEventListener('click', fn);
+  b.addEventListener('click', (ev) => fn(ev, b));
   return b;
 }
 function resolveModal(value) {
@@ -1030,8 +1036,8 @@ function openModal(opts) {
     const actions = $('#mActions');
     actions.innerHTML = '';
     (opts.buttons || [{ label: '好的', primary: true, value: true }]).forEach((b) => {
-      actions.appendChild(mkBtn(b.label, b.primary ? 'primary' : (b.danger ? 'danger' : (b.ghost ? 'ghost' : '')), () => {
-        if (b.onClick) { b.onClick(); return; }
+      actions.appendChild(mkBtn(b.label, b.primary ? 'primary' : (b.danger ? 'danger' : (b.ghost ? 'ghost' : '')), (ev, el) => {
+        if (b.onClick) { b.onClick(ev, el); return; }
         if (b.href) { window.open(b.href, '_blank'); return; }
         closeModal(b.value === undefined ? true : b.value);
       }));
@@ -1184,8 +1190,15 @@ async function waitForRestart(u) {
 }
 
 /* ---------- MCP status + connect dialog ---------- */
+let mcpChecking = false;
+let mcpLastCheck = null;
 function mcpCurrentClients(d) {
   return ((d && d.clients) || []).filter((c) => c.current && !c.error);
+}
+function clockText(ts) {
+  const d = new Date(ts);
+  const p = (n) => String(n).padStart(2, '0');
+  return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
 }
 function mcpSummary(d) {
   if (!d || !d.ok) return '无法读取 MCP 状态';
@@ -1195,6 +1208,14 @@ function mcpSummary(d) {
   if (cur.length) return 'MCP 配置已写好（' + cur.map((c) => c.label).join(' / ') + '），但智能体里的 MCP 服务进程当前没有运行；在智能体里发一句话或重连 MCP 后会自动连上。';
   if (any.length) return '检测到旧配置，点「连接 MCP」更新到当前安装。';
   return '还没有写入 MCP 配置，点「连接 MCP」一键写入。';
+}
+function mcpNoticeHtml() {
+  const n = mcpLastCheck;
+  if (!n) return '<div id="mcpDetectNotice" class="mcp-notice"></div>';
+  const head = '检测' + (n.ok ? '完成' : '失败') + '（' + clockText(n.at) + '）';
+  if (!n.ok) return '<div id="mcpDetectNotice" class="mcp-notice bad">' + esc(head) + '：' + esc(n.message || '无法读取 MCP 状态') + '</div>';
+  if (n.alive) return '<div id="mcpDetectNotice" class="mcp-notice ok">' + esc(head) + '：MCP 已连接</div>';
+  return '<div id="mcpDetectNotice" class="mcp-notice warn">' + esc(head) + '：未检测到运行中的 MCP 服务' + (n.hint ? '，' + esc(n.hint) : '') + '</div>';
 }
 function paintMcp() {
   const d = mcpInfo;
@@ -1210,19 +1231,42 @@ function paintMcp() {
   if ($('#mcpLine')) $('#mcpLine').textContent = 'MCP 状态：' + mcpSummary(d);
   if (d && d.config && $('#mcp').value !== d.config) $('#mcp').value = d.config;
 }
+/* Fetch /api/mcp. `manual` marks a user-triggered check: the badge shows
+   "检测中" while it runs, and the outcome is recorded so the dialog and a
+   toast can report success or failure explicitly instead of staying silent. */
 async function refreshMcp(manual) {
+  const pill = $('#mcpPill');
+  if (manual) {
+    mcpChecking = true;
+    if (pill) { pill.disabled = true; pill.textContent = 'MCP 检测中…'; pill.className = 'pill'; pill.title = '正在检测 MCP 连接'; }
+  }
   try {
-    const d = await (await fetch('/api/mcp', { cache: 'no-store' })).json();
+    const r = await fetch('/api/mcp', { cache: 'no-store' });
+    const d = await r.json();
+    if (!d || d.ok === false) throw new Error((d && d.error) || '无法读取 MCP 状态');
     mcpInfo = d;
+    if (manual) {
+      const cur = mcpCurrentClients(d).length > 0;
+      mcpLastCheck = { at: Date.now(), ok: true, alive: !!d.alive,
+        hint: d.alive ? '' : (cur ? '配置已就绪，等待智能体启动或重连 MCP' : 'MCP 配置还没有写入') };
+    }
     paintMcp();
     return d;
-  } catch (e) { if (manual) toast('MCP 状态检测失败'); return mcpInfo; }
+  } catch (e) {
+    const msg = (e && e.message) || '无法连接桌面服务';
+    if (manual) mcpLastCheck = { at: Date.now(), ok: false, alive: false, message: msg };
+    if (mcpInfo) paintMcp();
+    if (manual && pill) { pill.textContent = 'MCP 检测失败 · 点此重试'; pill.className = 'pill warn'; pill.title = msg; }
+    return null;
+  } finally {
+    mcpChecking = false;
+    if (pill) pill.disabled = false;
+  }
 }
-async function openMcpDialog() {
-  const d = (await refreshMcp(true)) || mcpInfo || {};
-  const info = d || {};
+function renderMcpDialog(info) {
+  info = info || {};
   const clients = info.clients || [];
-  let html = '';
+  let html = mcpNoticeHtml();
   if (info.alive) {
     html += '<p><b>智能体已经连上 MCP 了。</b></p>';
     html += '<p>版本 v' + esc((info.heartbeat && info.heartbeat.version) || info.version || '') + '，最近一次心跳 ' + esc(String((info.heartbeat && info.heartbeat.age) || 0)) + ' 秒前，工作区 <code>' + esc(info.workspace || '') + '</code>。</p>';
@@ -1230,7 +1274,7 @@ async function openMcpDialog() {
   } else if (mcpCurrentClients(info).length) {
     html += '<p><b>MCP 配置已经写好，但还没有检测到正在运行的 MCP 服务。</b></p>';
     html += '<p>桌面应用通过 MCP 服务进程的心跳判断是否连接。WorkBuddy 里显示的「已连接」是连接器配置的状态，如果智能体启动的 <code>mcp_server.py</code> 进程已退出、正在重启，或者还没有被调用，桌面端就会显示待连接。</p>';
-    html += '<p>在智能体里发一句话（或让智能体重连 MCP），几秒内这里通常就会变成「MCP 已连接」。如果一直不变，点「重新检测」；仍然不行就重启一次智能体。</p>';
+    html += '<p>在智能体里发一句话（或让智能体重连 MCP），几秒内这里通常就会变成「MCP 已连接」。如果一直不变，点「检测 MCP 连接」；仍然不行就重启一次智能体。</p>';
     if (clients.length) {
       html += '<ul class="m-clients">' + clients.map((c) => {
         let st = '未配置', cls = 'warn';
@@ -1256,7 +1300,7 @@ async function openMcpDialog() {
     html += '<p style="margin-top:10px">点「一键写入配置」后，重启智能体（或新开一个对话）。如果智能体提示要信任这个 MCP 服务，点一下「信任 / 允许」即可。</p>';
   }
   const configuredOk = mcpCurrentClients(info).length > 0;
-  const buttons = [{ label: '重新检测', ghost: true, onClick: async () => { await refreshMcp(true); openMcpDialog(); } }];
+  const buttons = [{ label: '检测 MCP 连接', ghost: true, onClick: async (ev, btn) => { await detectMcp(btn); } }];
   if (!info.alive) buttons.push({ label: configuredOk ? '重写配置' : '一键写入配置', primary: !configuredOk, onClick: async () => { await configureMcp(); } });
   buttons.push({ label: '关闭', value: false });
   openModal({
@@ -1266,15 +1310,41 @@ async function openMcpDialog() {
     html: html, buttons: buttons,
   });
 }
+async function openMcpDialog() {
+  const d = await refreshMcp(true);
+  if (!d) toast('检测失败：' + ((mcpLastCheck && mcpLastCheck.message) || '无法读取 MCP 状态'));
+  renderMcpDialog(d || mcpInfo || {});
+}
+/* Explicit "检测 MCP 连接" action: shows a checking state immediately, then
+   always reports a result via both the dialog notice and a toast. */
+async function detectMcp(btn) {
+  if (mcpChecking) return;
+  mcpChecking = true;
+  if (btn) { btn.disabled = true; btn.textContent = '正在检测…'; }
+  const notice = $('#mcpDetectNotice');
+  if (notice) { notice.className = 'mcp-notice checking'; notice.textContent = '正在检测 MCP 连接…'; }
+  const d = await refreshMcp(true);
+  mcpChecking = false;
+  if (d) {
+    const ver = (d.heartbeat && d.heartbeat.version) || d.version || '';
+    if (d.alive) toast('检测完成：MCP 已连接' + (ver ? '（v' + ver + '）' : ''));
+    else if (mcpCurrentClients(d).length) toast('检测完成：尚未检测到 MCP 服务（配置已就绪，等待智能体连接）');
+    else toast('检测完成：尚未检测到 MCP 服务（MCP 配置未写入）');
+  } else {
+    toast('检测失败：' + ((mcpLastCheck && mcpLastCheck.message) || '无法读取 MCP 状态'));
+  }
+  renderMcpDialog(d || mcpInfo || {});
+}
 async function configureMcp() {
   try {
     const r = await fetch('/api/mcp/configure', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' });
     const d = await r.json();
     if (!d.ok) throw new Error(d.error || '写入失败');
     mcpInfo = d.status;
+    mcpLastCheck = null;
     paintMcp();
     const bad = (d.results || []).filter((x) => !x.ok);
-    openMcpDialog();
+    renderMcpDialog(d.status || mcpInfo || {});
     toast(bad.length ? ('部分客户端未能写入：' + bad.map((x) => x.label).join('、')) : '已写入 MCP 配置，重启智能体后生效');
   } catch (e) { toast('写入失败：' + e.message); }
 }
