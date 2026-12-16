@@ -278,12 +278,16 @@ def pick_asset(result, kind="desktop"):
     return None
 
 
-def download(url, dest, timeout=60, progress=None):
+def download(url, dest, timeout=60, progress=None, deadline=None):
     """Download a release asset to dest. Returns the path.
 
     `progress`, when given, is called as progress(done_bytes, total_bytes);
     total_bytes is 0 when the server sends no Content-Length.
+    `deadline` (seconds) bounds the whole transfer: a trickling mirror is
+    aborted so the caller can fall back to the next source instead of waiting
+    forever (socket `timeout` only limits idle time between reads).
     """
+    started = time.monotonic()
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     parent = os.path.dirname(os.path.abspath(dest))
     if parent and not os.path.isdir(parent):
@@ -295,6 +299,8 @@ def download(url, dest, timeout=60, progress=None):
             total = 0
         done = 0
         while True:
+            if deadline and (time.monotonic() - started) > deadline:
+                raise TimeoutError("download exceeded the %ds budget" % int(deadline))
             chunk = resp.read(64 * 1024)
             if not chunk:
                 break
@@ -326,7 +332,7 @@ def download_asset(asset, dest, timeout=60, progress=None):
     """
     candidates = []
     if asset.get("mirror"):
-        candidates.append(("mirror", asset["mirror"], min(timeout, 30)))
+        candidates.append(("mirror", asset["mirror"], min(timeout, 25)))
     if asset.get("url"):
         candidates.append(("github", asset["url"], timeout))
     if not candidates:
@@ -335,7 +341,7 @@ def download_asset(asset, dest, timeout=60, progress=None):
     last = None
     for label, url, tmo in candidates:
         try:
-            download(url, dest, timeout=tmo, progress=progress)
+            download(url, dest, timeout=tmo, progress=progress, deadline=tmo)
             if want and _sha256_file(dest) != want:
                 raise ValueError("checksum mismatch (%s)" % label)
             return dest
