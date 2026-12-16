@@ -4,8 +4,8 @@
   "tag": "v2.5.7",
   "latest": "2.5.7",
   "version": "2.5.7",
-  "published": "2026-12-16T15:11:55Z",
-  "generated": "2026-12-16T15:11:55Z",
+  "published": "2026-12-16T15:13:48Z",
+  "generated": "2026-12-16T15:13:48Z",
   "url": "https://github.com/dai1168/webpage-studio/releases/tag/v2.5.7",
   "page": "https://dai1168.github.io/webpage-studio/",
   "notes": "- 更新检测快路径更稳：`latest.json` 请求超时从 3.5 秒放宽到 4.5 秒，并在网络/TLS 握手失败（非 HTTP 4xx）时快速重试一次，两次都失败才回退 GitHub API；避免网络抖动时明明有静态清单却落到较慢的 API。\n- 顺带：GitHub API `/releases/latest` 在发布后短时间内可能仍返回上一版，静态 `latest.json` 由发布流水线直接写入，版本信息更及时。",
@@ -16,15 +16,20 @@
     },
     {
       "name": "webpage-studio-desktop.zip",
-      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.7/webpage-studio-desktop.zip"
+      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.7/webpage-studio-desktop.zip",
+      "size": 387718,
+      "mirror": "https://dai1168.github.io/webpage-studio/updates/webpage-studio-desktop.zip",
+      "sha256": "5455252bf5c69227a10d519b283dec2626239abf84ac55f8bdb9771e8978ce7d"
     },
     {
       "name": "webpage-studio-skill.zip",
-      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.7/webpage-studio-skill.zip"
+      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.7/webpage-studio-skill.zip",
+      "size": 156892
     },
     {
       "name": "webpage-studio-deepseek.zip",
-      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.7/webpage-studio-deepseek.zip"
+      "url": "https://github.com/dai1168/webpage-studio/releases/download/v2.5.7/webpage-studio-deepseek.zip",
+      "size": 173504
     },
     {
       "name": "SHA256SUMS.txt",
