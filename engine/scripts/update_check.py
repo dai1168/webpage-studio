@@ -20,6 +20,7 @@ CLI:
 import argparse
 import json
 import os
+import sys
 import tempfile
 import time
 import urllib.error
@@ -268,14 +269,52 @@ def check(repo=None, timeout=6, force=False):
     }
 
 
-def pick_asset(result, kind="desktop"):
-    """Pick the release asset matching a package kind."""
+def platform_key():
+    """Current desktop platform key: windows / macos / linux."""
+    if os.name == "nt" or sys.platform.startswith("win"):
+        return "windows"
+    if sys.platform == "darwin":
+        return "macos"
+    return "linux"
+
+
+def asset_platform(name):
+    """Platform encoded in an asset file name ("" for the generic desktop zip)."""
+    low = str(name or "").lower()
+    if "macos" in low or "darwin" in low or "osx" in low or "-mac" in low or "_mac" in low:
+        return "macos"
+    if "linux" in low:
+        return "linux"
+    if "windows" in low or "win64" in low or low.endswith(".exe"):
+        return "windows"
+    return ""
+
+
+def pick_asset(result, kind="desktop", plat=None):
+    """Pick the release asset matching a package kind and (for desktop) platform.
+
+    Desktop packages: `webpage-studio-desktop.zip` is the generic/Windows one,
+    `webpage-studio-desktop-macos.zip` and `webpage-studio-desktop-linux.zip`
+    are the platform builds. Missing platform assets fall back to the generic
+    zip so older releases keep working.
+    """
     needle = ASSETS.get(kind, kind)
+    zips = []
     for item in result.get("assets") or []:
-        name = (item.get("name") or "").lower()
+        name = str(item.get("name") or "").lower()
         if needle in name and name.endswith(".zip"):
-            return item
-    return None
+            zips.append(item)
+    if not zips:
+        return None
+    if kind == "desktop":
+        plat = plat or platform_key()
+        for item in zips:
+            if asset_platform(item.get("name")) == plat:
+                return item
+        for item in zips:
+            if not asset_platform(item.get("name")):
+                return item
+    return zips[0]
 
 
 def download(url, dest, timeout=60, progress=None, deadline=None):

@@ -9,10 +9,13 @@ venv/
 # build output
 out/
 .stage/
+.stage-platform/
 dist/
 *.zip
-# update feed mirror served by GitHub Pages (updated by the release workflow)
+# update feed mirrors served by GitHub Pages (updated by the release workflow)
 !docs/updates/webpage-studio-desktop.zip
+!docs/updates/webpage-studio-desktop-macos.zip
+!docs/updates/webpage-studio-desktop-linux.zip
 *.tmp
 *.old-*
 

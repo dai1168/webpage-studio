@@ -33,6 +33,27 @@ jobs:
       - name: Build packages
         run: python tools/build.py
 
+      - name: Build macOS and Linux desktop packages
+        run: python tools/build_platform.py
+
+      - name: Smoke test the Linux desktop package
+        run: |
+          set -e
+          rm -rf /tmp/ws-linux-pkg /tmp/ws-app /tmp/ws-home
+          mkdir -p /tmp/ws-linux-pkg /tmp/ws-home
+          unzip -q out/webpage-studio-desktop-linux.zip -d /tmp/ws-linux-pkg
+          test -x /tmp/ws-linux-pkg/webpage-studio-desktop/install.sh
+          cd /tmp/ws-linux-pkg/webpage-studio-desktop
+          HOME=/tmp/ws-home XDG_DATA_HOME=/tmp/ws-home/.local/share python3 install.py --yes --force --dest /tmp/ws-app --workspace /tmp/ws-projects --no-mcp
+          test -x /tmp/ws-app/start.sh
+          test -f /tmp/ws-home/.local/share/applications/webpage-studio.desktop
+          test -s /tmp/ws-home/.local/share/icons/hicolor/256x256/apps/webpage-studio.png
+          grep -q 'Exec="/tmp/ws-app/start.sh"' /tmp/ws-home/.local/share/applications/webpage-studio.desktop
+          (cd /tmp/ws-app && HOME=/tmp/ws-home python3 hub.py --workspace /tmp/ws-projects --port 5399 >/tmp/ws-hub.log 2>&1 & echo $! > /tmp/ws-hub.pid)
+          for i in $(seq 1 50); do curl -sf http://127.0.0.1:5399/api/ping && break || sleep 0.2; done
+          curl -sf http://127.0.0.1:5399/api/ping | python3 -c "import sys,json; d=json.load(sys.stdin); print('linux hub ping ok', d); assert d.get('version')"
+          kill "$(cat /tmp/ws-hub.pid)" || true
+
       - name: Smoke test the engine
         run: |
           python engine/scripts/init_project.py ci-check --dir /tmp/ws --template landing --preset tech
@@ -66,6 +87,8 @@ jobs:
           files: |
             out/webpage-studio-skill.zip
             out/webpage-studio-desktop.zip
+            out/webpage-studio-desktop-macos.zip
+            out/webpage-studio-desktop-linux.zip
             out/webpage-studio-deepseek.zip
 
       - name: Publish fast update feed and download mirror
@@ -73,7 +96,7 @@ jobs:
           python tools/publish_update_feed.py "${{ steps.ver.outputs.tag }}" "${{ steps.ver.outputs.version }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/latest.json docs/updates/webpage-studio-desktop.zip
+          git add docs/latest.json docs/updates
           if git diff --cached --quiet; then echo "update feed unchanged"; exit 0; fi
           git commit -m "chore: refresh update feed for ${{ steps.ver.outputs.tag }} [skip ci]"
           git push origin HEAD:main
@@ -124,3 +147,38 @@ jobs:
           files: |
             out/WebpageStudio-Setup-*.exe
             out/SHA256SUMS.txt
+
+  macos:
+    needs: build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build and install the macOS desktop package
+        run: |
+          set -e
+          python tools/build_platform.py --target macos
+          rm -rf "$RUNNER_TEMP/ws-pkg" "$RUNNER_TEMP/ws-app" "$RUNNER_TEMP/ws-home"
+          mkdir -p "$RUNNER_TEMP/ws-pkg" "$RUNNER_TEMP/ws-home"
+          unzip -q out/webpage-studio-desktop-macos.zip -d "$RUNNER_TEMP/ws-pkg"
+          test -x "$RUNNER_TEMP/ws-pkg/webpage-studio-desktop/Install Webpage Studio.command"
+          cd "$RUNNER_TEMP/ws-pkg/webpage-studio-desktop"
+          HOME="$RUNNER_TEMP/ws-home" python3 install.py --yes --force --dest "$RUNNER_TEMP/ws-app" --workspace "$RUNNER_TEMP/ws-projects" --no-mcp
+          APP="$RUNNER_TEMP/ws-home/Applications/Webpage Studio.app"
+          test -x "$APP/Contents/MacOS/WebpageStudio"
+          plutil -lint "$APP/Contents/Info.plist"
+          test -s "$APP/Contents/Resources/AppIcon.icns"
+          test -x "$RUNNER_TEMP/ws-app/start.sh"
+          head -n 6 "$APP/Contents/MacOS/WebpageStudio"
+
+      - name: Start hub from the installed copy
+        run: |
+          set -e
+          (cd "$RUNNER_TEMP/ws-app" && HOME="$RUNNER_TEMP/ws-home" python3 hub.py --workspace "$RUNNER_TEMP/ws-projects" --port 5399 >"$RUNNER_TEMP/ws-hub.log" 2>&1 & echo $! > "$RUNNER_TEMP/ws-hub.pid")
+          for i in $(seq 1 50); do curl -sf http://127.0.0.1:5399/api/ping && break || sleep 0.2; done
+          curl -sf http://127.0.0.1:5399/api/ping | python3 -c "import sys,json; d=json.load(sys.stdin); print('macos hub ping ok', d); assert d.get('version')"
+          kill "$(cat "$RUNNER_TEMP/ws-hub.pid")" || true

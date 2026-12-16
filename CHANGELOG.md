@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.5.10
+
+- 修复桌面主界面在更新等弹窗打开时，底部提示（toast）被弹窗背景模糊/遮罩压住看不清的问题：`#toast` 改为顶层 `popover="manual"`，显示时通过 `showPopover()` 进入浏览器 top layer，层级高于 `dialog::backdrop`；弹窗在提示之后打开时也会自动重新置顶（`promoteToast`）。弹窗背景的 `backdrop-filter: blur(2px)` 与半透明遮罩保持不变。
+- 桌面版跨平台构建（macOS / Linux）：新增 `tools/build_platform.py`，构建 `webpage-studio-desktop-macos.zip` 与 `webpage-studio-desktop-linux.zip`（与 Windows 桌面同布局，保留 `.command` / `.sh` 可执行权限位）；发布流水线 `release.yml` 在 ubuntu job 构建、上传并纳入 `docs/latest.json` 与 Pages 镜像（含 `sha256`），同时新增 Linux 安装冒烟与 macOS runner 的安装/启动冒烟。
+- macOS 安装：`install.py` 在 `~/Applications` 生成 `Webpage Studio.app`（`Info.plist`、启动脚本、从 `engine/assets/app.ico` 内嵌 PNG 帧用纯 Python 生成的 `AppIcon.icns`），双击 `Install Webpage Studio.command` 即可安装到 `~/Library/Application Support/WebpageStudio` 并启动。
+- Linux 安装：`install.py` 写入 `~/.local/share/applications/webpage-studio.desktop` 与 256px 图标、`start.sh`；解压后运行 `./install.sh` 完成安装并启动；新增通用 `--launch` 参数供安装脚本调用。
+- 运行时跨平台：`hub.py` 的 `browser_exe()` 支持 macOS（Chrome / Chromium / Edge / Brave / Vivaldi）与 Linux（google-chrome / chromium / microsoft-edge / brave-browser 等），以 `--app` 独立窗口打开、没有时回退默认浏览器；`pick_folder()` 在 macOS 用 `osascript`、Linux 用 `zenity` / `kdialog`；`_sync_launchers()` 各平台同步启动项；`uninstall.py` 支持 POSIX 的应用包/菜单项/图标清理与 `sh` 延迟删除。
+- 应用内更新：`update_check.pick_asset()` 按当前平台选择桌面包（`-macos.zip` / `-linux.zip` / 通用 zip，旧版本或缺平台包时回退通用 zip）；`install.py --upgrade` 改用 `download_asset()` 走镜像与 sha256 校验。
+- 文档：`README.md`、`INSTALL.md` 中英双语补充 macOS / Linux 桌面版安装步骤与限制说明。
+
 ## 2.5.9
 
 - 修复应用内更新偶发「下载完走到重启却打不开应用」的问题：旧窗口关闭后 `WebpageStudio.exe` 等文件可能仍被系统占用几秒，更新助手 `APPLY_HELPER` 现在会等待并重试覆盖（每个文件最多约 30 秒），不再因 `WinError 32` 中途失败把安装目录留在半更新状态；即使个别文件最终仍被占用，也会写入 `%TEMP%\webpage-studio-update-error.log` 并继续重启应用。

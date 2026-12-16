@@ -14,11 +14,14 @@ batch script that waits a moment and then runs after this process exits.
 
 import argparse
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 
 APP = os.path.dirname(os.path.abspath(__file__))
+MAC_APP_NAME = "Webpage Studio.app"
+LINUX_DESKTOP_NAME = "webpage-studio.desktop"
 
 
 def shortcut_paths():
@@ -41,15 +44,45 @@ def points_at(path, dest):
     return any(v and v in data for v in variants)
 
 
+def posix_shortcuts(dest, home=None, plat=None):
+    """macOS app bundle / Linux desktop entry + icon that belong to this install."""
+    out = []
+    home = home or os.path.expanduser("~")
+    plat = plat or sys.platform
+    if plat == "darwin":
+        app = os.path.join(home, "Applications", MAC_APP_NAME)
+        launcher = os.path.join(app, "Contents", "MacOS", "WebpageStudio")
+        if os.path.isdir(app) and points_at(launcher, dest):
+            out.append(app)
+        return out
+    base = os.environ.get("XDG_DATA_HOME") or os.path.join(home, ".local", "share")
+    desktop = os.path.join(base, "applications", LINUX_DESKTOP_NAME)
+    if os.path.isfile(desktop) and points_at(desktop, dest):
+        out.append(desktop)
+        icon = os.path.join(base, "icons", "hicolor", "256x256", "apps", "webpage-studio.png")
+        if os.path.isfile(icon):
+            out.append(icon)
+    return out
+
+
 def remove_shortcuts(dest, quiet=False):
     removed = []
-    for path in shortcut_paths():
-        if not os.path.isfile(path):
+    paths = list(shortcut_paths())
+    if os.name != "nt":
+        paths = posix_shortcuts(dest)
+    for path in paths:
+        if os.path.isdir(path) and not os.path.islink(path):
+            if not points_at(os.path.join(path, "Contents", "MacOS", "WebpageStudio"), dest):
+                continue
+        elif not os.path.isfile(path) and not os.path.islink(path):
             continue
-        if not points_at(path, dest):
+        elif os.name == "nt" and not points_at(path, dest):
             continue
         try:
-            os.remove(path)
+            if os.path.isdir(path) and not os.path.islink(path):
+                shutil.rmtree(path)
+            else:
+                os.remove(path)
             removed.append(path)
         except OSError as exc:
             if not quiet:
@@ -58,7 +91,25 @@ def remove_shortcuts(dest, quiet=False):
 
 
 def schedule_removal(paths):
-    """Write a delayed batch that deletes what is still in use right now."""
+    """Write a delayed script that deletes what is still in use right now."""
+    if os.name != "nt":
+        import shlex
+        script = os.path.join(tempfile.gettempdir(), "webpage-studio-uninstall.sh")
+        lines = ["#!/bin/sh", "sleep 2"]
+        for path in paths:
+            if path:
+                lines.append("rm -rf %s" % shlex.quote(path))
+        lines.append('rm -f "$0"')
+        with open(script, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("\n".join(lines) + "\n")
+        try:
+            os.chmod(script, 0o755)
+        except OSError:
+            pass
+        subprocess.Popen(["/bin/sh", script], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True, close_fds=True)
+        return script
     lines = ["@echo off", 'ping -n 3 127.0.0.1 >nul']
     for path in paths:
         if path:

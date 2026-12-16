@@ -7,7 +7,7 @@
 Webpage Studio 有两种常用形态。**当用户让你安装本项目时，先问他想装哪一种，不要替他默认选。** 提问时把两种形态的特点各用一句话列出来，例如：
 
 > 你想装哪一种？
-> - **桌面版**：自带运行环境，Windows 双击安装包即用；有独立窗口、模板与项目管理，装完会自动写好 MCP 配置，应用内可一键更新和卸载。适合不想碰命令行、主要用鼠标改页面的用户。
+> - **桌面版**：Windows 双击安装包即用（自带运行环境），macOS / Linux 解压后运行一次安装脚本（需要系统 Python 3.8+）；有独立窗口、模板与项目管理，装完会自动写好 MCP 配置，应用内可一键更新和卸载。适合不想碰命令行、主要用鼠标改页面的用户。
 > - **Skill 版**：一个文件夹就是技能，放进智能体的技能目录就能用；不占空间、不改系统，但需要本机已有 Python 3.8+，没有独立窗口和项目管理。适合已经在用智能体、主要让 AI 生成初稿再微调的用户。
 
 等用户回答后，再执行下面对应的一节。用户已经明确指定过版本时，跳过这一问。
@@ -16,12 +16,12 @@ Webpage Studio 有两种常用形态。**当用户让你安装本项目时，先
 
 | | 桌面版 | Skill 版 |
 |---|---|---|
-| 是什么 | Windows 桌面应用：项目中枢 + 引擎 + MCP 插件，自带 Python 运行环境 | 一个技能文件夹：`SKILL.md` + 引擎 + 可视化工作台 |
+| 是什么 | 桌面应用：项目中枢 + 引擎 + MCP 插件；Windows 版自带 Python 运行环境，macOS / Linux 版用系统 Python 3.8+ | 一个技能文件夹：`SKILL.md` + 引擎 + 可视化工作台 |
 | 适合谁 | 不想碰命令行、想用鼠标搭页面的人；想让智能体通过 MCP 直接建站的人 | 已经在用 AI 智能体、主要让 AI 生成初稿再微调的人 |
-| 需要 Python | 不需要，安装包自带 | 需要 Python 3.8+ |
-| 怎么装 | 双击 `WebpageStudio-Setup-*.exe`；或解压 `webpage-studio-desktop.zip` 后 `python install.py --yes` | 解压 `webpage-studio-skill.zip` 到技能目录（如 `~/.workbuddy/skills/`）；或解压后 `python install.py --yes` |
-| 安装后得到 | 独立窗口、桌面/开始菜单快捷方式、模板与项目管理、自动写入的 MCP 配置、应用内一键更新与卸载 | 智能体可直接使用的技能；本机浏览器里的可视化工作台 |
-| 限制 | 目前一键安装包只有 Windows 10/11；macOS / Linux 用 Skill 版或命令行 | 没有独立桌面外壳；需要解压到正确目录 |
+| 需要 Python | Windows 不需要（安装包自带）；macOS / Linux 需要 Python 3.8+ | 需要 Python 3.8+ |
+| 怎么装 | Windows 双击 `WebpageStudio-Setup-*.exe`；macOS 解压 `webpage-studio-desktop-macos.zip` 后双击 `Install Webpage Studio.command`；Linux 解压 `webpage-studio-desktop-linux.zip` 后运行 `./install.sh`；或解压 `webpage-studio-desktop.zip` 后 `python install.py --yes` | 解压 `webpage-studio-skill.zip` 到技能目录（如 `~/.workbuddy/skills/`）；或解压后 `python install.py --yes` |
+| 安装后得到 | 独立窗口、应用启动入口（Windows 桌面/开始菜单快捷方式；macOS `~/Applications/Webpage Studio.app`；Linux 应用菜单 `webpage-studio.desktop`）、模板与项目管理、自动写入的 MCP 配置、应用内一键更新与卸载 | 智能体可直接使用的技能；本机浏览器里的可视化工作台 |
+| 限制 | 安装包/应用均未代码签名：Windows 需点「仍要运行」，macOS 首次需右键「打开」；macOS / Linux 依赖系统 Python | 没有独立桌面外壳；需要解压到正确目录 |
 
 ---
 
@@ -38,6 +38,22 @@ Webpage Studio 有两种常用形态。**当用户让你安装本项目时，先
    已有的其他 MCP 服务会保留，无法解析的配置文件不会被改动。
 4. 安装包没有代码签名，Windows 可能提示「已保护你的电脑」：点「更多信息」→「仍要运行」。哈希可在 Release 附件 `SHA256SUMS.txt` 里核对。
 
+### 方式 A2：macOS / Linux 桌面版（需要 Python 3.8+）
+
+**macOS**
+
+1. 下载 `webpage-studio-desktop-macos.zip` 并解压。
+2. 双击 `Install Webpage Studio.command`（首次被 Gatekeeper 拦住时：右键 →「打开」；或在终端执行 `xattr -dr com.apple.quarantine <解压目录>`）。
+3. 脚本会安装到 `~/Library/Application Support/WebpageStudio`，在 `~/Applications` 生成 `Webpage Studio.app`（带图标）并自动启动；同时写入 MCP 配置。之后从启动台/应用程序打开 `Webpage Studio` 即可。
+
+**Linux**
+
+1. 下载 `webpage-studio-desktop-linux.zip` 并解压。
+2. 在解压目录运行 `./install.sh`（若没有执行权限：`sh install.sh`）。
+3. 脚本会安装到 `~/.local/share/webpage-studio`，写入 `~/.local/share/applications/webpage-studio.desktop` 与图标，装入 `start.sh` 并自动启动；同时写入 MCP 配置。之后从应用菜单打开 Webpage Studio，或运行安装目录下的 `start.sh`。
+
+两个平台都会优先用本机 Chrome / Chromium（macOS 还支持 Edge / Brave）以无地址栏的 `--app` 窗口打开，没有时回退默认浏览器；应用内「检查更新 → 立即更新」会下载对应平台的桌面包并重启。
+
 ### 方式 B：命令行（从 `webpage-studio-desktop.zip`）
 
 ```bash
@@ -50,7 +66,7 @@ python install.py --yes --dest D:\Apps\WebpageStudio --workspace D:\MySites
 
 ### 怎么确认装好了
 
-- 双击桌面快捷方式（或在安装目录运行 `WebpageStudio.exe`），会打开独立的应用窗口；窗口内顶栏显示版本号，MCP 徽标在智能体连上后显示「MCP 已连接」，未连接时显示「MCP 未连接 · 点此连接」，点开可以一键写入配置或查看连接步骤。
+- Windows 双击桌面快捷方式（或在安装目录运行 `WebpageStudio.exe`）；macOS 打开 `~/Applications/Webpage Studio.app`；Linux 从应用菜单打开或运行 `~/.local/share/webpage-studio/start.sh`——都会打开独立的应用窗口。窗口内顶栏显示版本号，MCP 徽标在智能体连上后显示「MCP 已连接」，未连接时显示「MCP 未连接 · 点此连接」，点开可以一键写入配置或查看连接步骤。
 - 智能体侧的连接状态可能要在智能体里重启会话或点一下「信任」之后才出现。
 
 ## 安装 Skill 版
@@ -80,8 +96,10 @@ python install.py --yes        # 默认装到 ~/.workbuddy/skills/webpage-studio
 
 **Ask which edition first.** When the user asks you to install Webpage Studio and has not already chosen, ask whether they want the **Desktop** or **Skill** edition and describe both in one line each:
 
-- **Desktop**: bundled runtime, double-click installer on Windows, a standalone window with templates, project management, workspace settings, import and sidebar preview, automatic MCP configuration, in-app one-click update/uninstall. Needs no Python.
+- **Desktop**: bundled runtime on Windows (double-click installer); on macOS / Linux a one-step installer script with system Python 3.8+. A standalone window with templates, project management, workspace settings, import and sidebar preview, automatic MCP configuration, in-app one-click update/uninstall.
 - **Skill**: a single folder dropped into the agent's skills directory; no window, no install footprint, needs Python 3.8+ on the machine and is used through the agent plus a browser workbench.
+
+**Desktop setup (macOS):** download `webpage-studio-desktop-macos.zip` from <https://github.com/dai1168/webpage-studio/releases/latest>, unzip and double-click `Install Webpage Studio.command` (right-click → Open if Gatekeeper blocks it). It installs to `~/Library/Application Support/WebpageStudio`, creates `~/Applications/Webpage Studio.app` and writes the MCP configs. **Desktop setup (Linux):** download `webpage-studio-desktop-linux.zip`, unzip and run `./install.sh`; it installs to `~/.local/share/webpage-studio`, writes the `webpage-studio.desktop` entry and starts the app. Both use Chrome/Chromium `--app` windows when available and support in-app updates.
 
 **Desktop setup (Windows):** download `WebpageStudio-Setup-*.exe` from <https://github.com/dai1168/webpage-studio/releases/latest> and double-click it. The wizard starts with a welcome page; click Next, confirm or change the install location on the "Choose install location" page (default `D://WorkBuddy//WebpageStudio`, Browse available), click Install and then Finish (launch-now is checked by default). The app opens in its own window (`WebpageStudio.exe`, WebView2), creates shortcuts, and merges the MCP server entry into WorkBuddy (`~/.workbuddy/mcp.json`, created if missing) plus Cursor / Claude Desktop when present; other servers are preserved. The installer is unsigned — use "More info → Run anyway" and verify against `SHA256SUMS.txt`.
 
@@ -89,4 +107,4 @@ python install.py --yes        # 默认装到 ~/.workbuddy/skills/webpage-studio
 
 **Skill edition:** unzip `webpage-studio-skill.zip` into the skills folder (e.g. `~/.workbuddy/skills/webpage-studio/`) or run `python install.py --yes` inside it.
 
-**Verify:** run `WebpageStudio.exe` or the shortcut: a standalone app window opens. Inside it the header shows the version; the MCP badge reads "MCP 已连接" once an agent has spawned the server, otherwise "MCP 未连接 · 点此连接" opens a dialog that writes the config. After an agent exports a page (`studio_export`), open the returned `index.html` in the preview sidebar right away; the desktop hub also auto-previews the updated project.
+**Verify:** run `WebpageStudio.exe` / the shortcut (Windows), `~/Applications/Webpage Studio.app` (macOS) or `start.sh` / the app-menu entry (Linux): a standalone app window opens. Inside it the header shows the version; the MCP badge reads "MCP 已连接" once an agent has spawned the server, otherwise "MCP 未连接 · 点此连接" opens a dialog that writes the config. After an agent exports a page (`studio_export`), open the returned `index.html` in the preview sidebar right away; the desktop hub also auto-previews the updated project.

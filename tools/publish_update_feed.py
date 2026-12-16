@@ -4,13 +4,15 @@
 
 Outputs (relative to docs/):
     latest.json                                  version / notes / asset links + mirror + sha256
-    updates/webpage-studio-desktop.zip           mirror of the desktop update package
+    updates/webpage-studio-desktop.zip           mirror of the Windows/universal desktop update package
+    updates/webpage-studio-desktop-macos.zip     mirror of the macOS desktop package
+    updates/webpage-studio-desktop-linux.zip     mirror of the Linux desktop package
 
 The landing page uses latest.json to point its download buttons at the right
 installer without calling the rate-limited GitHub API, and the desktop app /
 update_check.py read it before falling back to the API. The in-app updater
-downloads the desktop package from the Pages mirror first and from GitHub
-second.
+downloads the desktop package for the current platform from the Pages mirror
+first and from GitHub second.
 
 Run by .github/workflows/release.yml (build job) right after the release is
 published; can also be run locally:
@@ -28,7 +30,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SLUG = "dai1168/webpage-studio"
 PAGES = "https://dai1168.github.io/webpage-studio/"
 REPO_URL = "https://github.com/%s" % SLUG
-MIRRORED = ("webpage-studio-desktop.zip",)
+MIRRORED = (
+    "webpage-studio-desktop.zip",
+    "webpage-studio-desktop-macos.zip",
+    "webpage-studio-desktop-linux.zip",
+)
 
 
 def sha256_file(path):
@@ -93,7 +99,9 @@ def main(argv=None):
     exe_name = "WebpageStudio-Setup-%s.exe" % version
     # installer first: the landing page picks the first *.exe entry
     assets.append({"name": exe_name, "url": download_base + exe_name})
-    for name in ("webpage-studio-desktop.zip", "webpage-studio-skill.zip", "webpage-studio-deepseek.zip"):
+    for name in ("webpage-studio-desktop.zip", "webpage-studio-desktop-macos.zip",
+                 "webpage-studio-desktop-linux.zip",
+                 "webpage-studio-skill.zip", "webpage-studio-deepseek.zip"):
         src = os.path.join(args.out_build, name)
         entry = {"name": name, "url": download_base + name}
         if os.path.isfile(src):

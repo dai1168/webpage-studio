@@ -220,15 +220,35 @@ if __name__ == "__main__":
 
 def browser_exe():
     """Locate a Chromium browser for app-mode windows (Edge ships with Windows)."""
-    roots = [os.environ.get("PROGRAMFILES(X86)") or "", os.environ.get("PROGRAMFILES") or "",
-             os.environ.get("LOCALAPPDATA") or ""]
-    rels = [("Microsoft", "Edge", "Application", "msedge.exe"),
-            ("Google", "Chrome", "Application", "chrome.exe")]
-    for root in roots:
-        for rel in rels:
-            path = os.path.join(root, *rel)
-            if root and os.path.isfile(path):
-                return path
+    if os.name == "nt":
+        roots = [os.environ.get("PROGRAMFILES(X86)") or "", os.environ.get("PROGRAMFILES") or "",
+                 os.environ.get("LOCALAPPDATA") or ""]
+        rels = [("Microsoft", "Edge", "Application", "msedge.exe"),
+                ("Google", "Chrome", "Application", "chrome.exe")]
+        for root in roots:
+            for rel in rels:
+                path = os.path.join(root, *rel)
+                if root and os.path.isfile(path):
+                    return path
+        return None
+    if sys.platform == "darwin":
+        roots = ["/Applications", os.path.join(os.path.expanduser("~"), "Applications")]
+        bundles = [("Google Chrome.app", "Google Chrome"),
+                   ("Chromium.app", "Chromium"),
+                   ("Microsoft Edge.app", "Microsoft Edge"),
+                   ("Brave Browser.app", "Brave Browser"),
+                   ("Vivaldi.app", "Vivaldi")]
+        for root in roots:
+            for bundle, exe in bundles:
+                path = os.path.join(root, bundle, "Contents", "MacOS", exe)
+                if os.path.isfile(path):
+                    return path
+        return None
+    for name in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser",
+                 "microsoft-edge", "microsoft-edge-stable", "brave-browser", "vivaldi"):
+        found = shutil.which(name)
+        if found:
+            return found
     return None
 
 
@@ -256,8 +276,9 @@ def open_app_window(url, profile=None):
              "--no-first-run", "--no-default-browser-check",
              "--disable-features=Translate,MediaRouter",
              "--window-size=1440,940"],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             creationflags=0x00000008 if os.name == "nt" else 0,
+            start_new_session=(os.name != "nt"),
         )
         return True
     except Exception:
@@ -422,10 +443,10 @@ def _sync_launchers():
     try:
         import install  # lives next to hub.py in an installed copy
         install.write_launchers(APP, WORKSPACE, sys.executable)
-        if os.name == "nt":
-            # Shortcuts written by older versions embed --workspace; replace
-            # them so the new saved location is what a double-click uses.
-            install.create_shortcuts(APP, sys.executable, WORKSPACE)
+        # Shortcuts written by older versions embed --workspace; replace
+        # them so the new saved location is what a double-click uses.
+        # (macOS app bundle / Linux .desktop entry are rewritten here too.)
+        install.create_shortcuts(APP, sys.executable, WORKSPACE)
     except Exception:
         pass
 
@@ -535,10 +556,47 @@ def import_projects(path):
     return {"ok": True, "workspace": WORKSPACE, "imported": imported, "skipped": skipped}
 
 
+def _pick_folder_unix(title):
+    """macOS AppleScript / Linux zenity-or-kdialog folder picker."""
+    if sys.platform == "darwin":
+        script = 'POSIX path of (choose folder with prompt "%s")' % str(title).replace('"', '\\"')
+        try:
+            res = subprocess.run(["osascript", "-e", script],
+                                 capture_output=True, text=True, timeout=600)
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "error": "无法打开文件夹选择框：%s" % exc}
+        err = (res.stderr or "").strip()
+        if res.returncode != 0:
+            if "canceled" in err.lower() or "(-128)" in err or "-128" in err:
+                return {"ok": True, "path": None}
+            return {"ok": False, "error": "无法打开文件夹选择框：%s" % (err or res.returncode)}
+        path = (res.stdout or "").strip()
+        if path.endswith("/") and path != "/":
+            path = path[:-1]
+        return {"ok": True, "path": path or None}
+    dialog = None
+    if shutil.which("zenity"):
+        dialog = ["zenity", "--file-selection", "--directory", "--title=" + str(title)]
+    elif shutil.which("kdialog"):
+        dialog = ["kdialog", "--getexistingdirectory", os.path.expanduser("~"), "--title", str(title)]
+    if not dialog:
+        return {"ok": False, "error": "当前系统没有可用的文件夹选择框（缺少 zenity/kdialog），请直接填写路径"}
+    try:
+        res = subprocess.run(dialog, capture_output=True, text=True, timeout=600)
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": "无法打开文件夹选择框：%s" % exc}
+    if res.returncode == 0:
+        path = (res.stdout or "").strip()
+        return {"ok": True, "path": path or None}
+    if res.returncode in (1, 252):  # cancelled
+        return {"ok": True, "path": None}
+    return {"ok": False, "error": "无法打开文件夹选择框：%s" % ((res.stderr or "").strip() or res.returncode)}
+
+
 def pick_folder(title="选择文件夹"):
-    """Native Windows folder picker for the hub (called from a request thread)."""
+    """Native folder picker for the hub (called from a request thread)."""
     if os.name != "nt":
-        return {"ok": False, "error": "当前系统不支持原生文件夹选择框，请直接填写路径"}
+        return _pick_folder_unix(title)
     try:
         import ctypes
         from ctypes import wintypes
@@ -874,7 +932,7 @@ body.in-studio{overflow:hidden}
 .pill.warn{color:#9a5b12;border-color:#f0d9b5;background:#fff8ec}
 .pill.warn::before{background:#f0a030}
 .pill:hover{filter:brightness(.98)}
-.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1b1d27;color:#fff;padding:8px 14px;border-radius:8px;font-size:12px;opacity:0;transition:.2s;pointer-events:none;z-index:120;max-width:80vw}
+.toast{position:fixed;inset:auto;bottom:22px;left:50%;transform:translateX(-50%);margin:0;border:0;overflow:visible;background:#1b1d27;color:#fff;padding:8px 14px;border-radius:8px;font-size:12px;line-height:1.5;box-shadow:0 10px 30px -12px rgba(10,12,30,.55);opacity:0;transition:opacity .2s;pointer-events:none;z-index:120;max-width:80vw;width:fit-content}
 .toast.on{opacity:1}
 dialog{border:0;border-radius:16px;padding:0;box-shadow:0 40px 90px -30px rgba(10,12,30,.55),0 0 0 1px rgba(15,18,40,.06);width:min(460px,92vw);background:#fff;color:var(--ink);font:13px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
 dialog::backdrop{background:rgba(18,20,38,.42);backdrop-filter:blur(2px)}
@@ -1000,7 +1058,7 @@ body.with-preview main{margin-left:24px;margin-right:calc(min(480px,44vw) + 20px
   <div class="m-actions" id="mActions"></div>
 </dialog>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" popover="manual"></div>
 <script>
 let tplKey = 'landing';
 let lastUpdate = null;
@@ -1010,7 +1068,36 @@ let modalLocked = false;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let toastTimer = null;
-const toast = (t) => { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 2400); };
+let toastHideTimer = null;
+// The toast lives in the browser's top layer (popover="manual"): a modal
+// dialog's ::backdrop scrim + blur only covers normal-flow content, which
+// used to hide and blur the toast while e.g. the update dialog was open.
+function showToastLayer(el) {
+  if (!el || !el.showPopover) return;
+  try {
+    if (el.matches(':popover-open')) el.hidePopover();
+    el.showPopover();
+  } catch (e) {}
+}
+function promoteToast() {
+  const el = $('#toast');
+  if (el && el.classList.contains('on')) showToastLayer(el);
+}
+const toast = (t) => {
+  const el = $('#toast');
+  el.textContent = t;
+  el.classList.add('on');
+  showToastLayer(el);
+  clearTimeout(toastTimer);
+  clearTimeout(toastHideTimer);
+  toastTimer = setTimeout(() => {
+    el.classList.remove('on');
+    toastHideTimer = setTimeout(() => {
+      if (el.classList.contains('on')) return;
+      try { if (el.matches(':popover-open')) el.hidePopover(); } catch (e) {}
+    }, 240);
+  }, 2400);
+};
 
 /* ---------- built-in modal dialog (no alert/confirm/prompt anywhere) ---------- */
 function setProgress(pct) {
@@ -1067,6 +1154,7 @@ function openModal(opts) {
       }));
     });
     if (!m.open) { if (m.showModal) m.showModal(); else m.setAttribute('open', ''); }
+    promoteToast();
   });
 }
 $('#modal').addEventListener('cancel', (e) => { if (modalLocked) e.preventDefault(); });
@@ -1680,6 +1768,7 @@ function openDialog(tpl) {
   $('#pname').value = defaultName(tplKey);
   const dlg = $('#dlg');
   if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  promoteToast();
   setTimeout(() => { const p = $('#pname'); p.focus(); p.select(); }, 30);
 }
 let TEMPLATE_HINTS = {};
